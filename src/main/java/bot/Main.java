@@ -5,7 +5,7 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 
 import io.github.cdimascio.dotenv.Dotenv;
-import storage.Storage;
+import storage.TicketStorage;
 
 /**
  * Читает имя и токен бота из файла .env и запускает телеграм-бота.
@@ -23,7 +23,7 @@ public class Main {
         String botToken = dotenv.get("BOT_TOKEN");
         Operators operatorIds = new Operators(dotenv.get("OPERATOR_IDS"));
 
-        Storage storage = new Storage();
+        TicketStorage storage = new TicketStorage();
         BotLogic botLogic = new BotLogic(storage, operatorIds);
 
         TelegramBotsApi botsApi = new TelegramBotsApi(DefaultBotSession.class);
