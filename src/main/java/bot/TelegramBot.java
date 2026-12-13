@@ -6,50 +6,57 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 /**
- * Класс для работы с Telegram.
- * Получает сообщения от юзера и отправляет ему ответы.
+ * Класс для работы с Telegram
+ * Получает сообщения от юзера и отправляет ему ответы
  */
 public class TelegramBot extends TelegramLongPollingBot {
 
     /**
-     * Имя бота.
+     * Имя бота 
      */
     private final String botUsername;
 
     /**
-     * Логика ответов бота.
+     * Логика ответов бота
      */
     private final BotLogic botLogic;
 
     /**
      * Создаёт бота.
      * @param botUsername имя бота
-     * @param botToken токен
-     * @param botLogic логика ответов бота
+     * @param botToken токен 
      */
-    public TelegramBot(String botUsername, String botToken, BotLogic botLogic) {
+    public TelegramBot(String botUsername, String botToken) {
         super(botToken);
         this.botUsername = botUsername;
-        this.botLogic = botLogic;
+        this.botLogic = new BotLogic();
     }
 
     /**
-     * Вызывается, когда пользователь присылает сообщение, и отправляет ответ.
+     * Вызывается, когда пользователь присылает сообщение, и отправляет ответ
      * @param update новое событие из Telegram
      */
     @Override
     public void onUpdateReceived(Update update) {
         if (update.hasMessage() && update.getMessage().hasText()) {
-            long chatId = update.getMessage().getChatId();
-            String answer = botLogic.getAnswer(chatId, update.getMessage().getText());
+            String messageText = update.getMessage().getText();
+            String chatId = update.getMessage().getChatId().toString();
+            String responseText = botLogic.getAnswer(messageText);
+            SendMessage message = new SendMessage();
+            message.setChatId(chatId);
+            message.setText(responseText);
             try {
-                execute(new SendMessage(String.valueOf(chatId), answer));
+                execute(message);
             } catch (TelegramApiException e) {
-                System.out.println("Ошибка отправки: " + e.getMessage());
+                System.err.println("Ошибка при отправке сообщения: " + e.getMessage());
+                e.printStackTrace();
             }
         }
     }
-
+    /**
+     * Возвращает имя бота
+     * @return имя бота
+     */
     @Override
     public String getBotUsername() {
         return botUsername;
