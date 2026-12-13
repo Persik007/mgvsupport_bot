@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.Optional;
 
 
 /**
@@ -64,7 +65,7 @@ public class StorageTest {
     void testDeleteTicket() {
         storage.deleteUserTicket(1, 2);
         Assertions.assertEquals(1, storage.getAllUserTickets(1L).size());
-        Assertions.assertIterableEquals(List.of(new Ticket(1, "hellooooo")), storage.getAllUserTickets(1L));
+        Assertions.assertIterableEquals(List.of(new Ticket(1, 1, "hellooooo")), storage.getAllUserTickets(1L));
     }
 
     /**
@@ -75,9 +76,9 @@ public class StorageTest {
         storage.addUserTicket(1, "and ever");
         Assertions.assertEquals(3, storage.getAllUserTickets(1L).size());
         Assertions.assertIterableEquals(List.of(
-                new Ticket(1, "hellooooo"),
-                new Ticket(2, "byeeeee"),
-                new Ticket(3, "and ever")), storage.getAllUserTickets(1L));
+                new Ticket(1, 1,"hellooooo"),
+                new Ticket(2, 1, "byeeeee"),
+                new Ticket(3, 1,"and ever")), storage.getAllUserTickets(1L));
     }
 
     /**
@@ -86,7 +87,8 @@ public class StorageTest {
     @Test
     void testGetTicketOfAnyUser() {
         storage.addUserTicket(2, "чужой");
-        Ticket ticket = storage.getTicket(3);
+        Optional<Ticket> result = storage.getTicket(3);
+        Ticket ticket = result.get();
         Assertions.assertEquals("чужой", ticket.getDescription());
         Assertions.assertEquals(2, ticket.getOwnerId());
         Assertions.assertNull(storage.getTicket(99));
@@ -98,7 +100,9 @@ public class StorageTest {
     @Test
     void testGetOpenTickets() {
         storage.addUserTicket(2, "чужой");
-        storage.getTicket(1).changeStatus(TicketStatus.IN_PROGRESS);
+        Optional<Ticket> result = storage.getTicket(3);
+        Ticket ticket = result.get();
+        ticket.changeStatus(TicketStatus.IN_PROGRESS);
         List<Ticket> open = storage.getOpenTickets();
         Assertions.assertEquals(2, open.size());
         Assertions.assertEquals(2, open.get(0).getId());

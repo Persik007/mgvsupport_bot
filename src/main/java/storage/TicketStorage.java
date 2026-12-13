@@ -47,38 +47,6 @@ public class TicketStorage {
     }
 
     /**
-     * Метод, возвращающий билет любого пользователя (нужен оператору)
-     * @param ticketId айди билета
-     * @return билет или null, если такого билета нет
-     */
-    public Ticket getTicket(long ticketId) {
-        for (Map<Long, Ticket> userTickets : tickets.values()) {
-            Ticket ticket = userTickets.get(ticketId);
-            if (ticket != null) {
-                return ticket;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Метод, возвращающий открытые билеты всех пользователей
-     * @return лист открытых билетов по возрастанию номера
-     */
-    public List<Ticket> getOpenTickets() {
-        List<Ticket> result = new ArrayList<>();
-        for (Map<Long, Ticket> userTickets : tickets.values()) {
-            for (Ticket ticket : userTickets.values()) {
-                if (ticket.getStatus() == TicketStatus.OPEN) {
-                    result.add(ticket);
-                }
-            }
-        }
-        result.sort((first, second) -> Long.compare(first.getId(), second.getId()));
-        return result;
-    }
-
-    /**
      * Метод, удаляющий тикет по айди
      * @param chatId айди чата пользователя,
      * @param ticketId айди билета
@@ -100,5 +68,37 @@ public class TicketStorage {
         Ticket ticket = new Ticket(ticketId, chatId, description);
         tickets.computeIfAbsent(chatId, k -> new HashMap<>()).put(ticketId, ticket);
         return ticketId;
+    }
+
+    /**
+     * Метод, который ищет тикеты, которые еще не были взяты в работу
+     * @return список таких тикетов
+     */
+    public List<Ticket> getOpenTickets(){
+        List<Ticket> openTickets = new ArrayList<>();
+        for(Long chatId : tickets.keySet()){
+            for(Long ticketId : tickets.get(chatId).keySet()){
+                Ticket ticket = tickets.get(chatId).get(ticketId);
+                if (ticket.getStatus() == TicketStatus.OPEN){
+                    openTickets.add(ticket);
+                }
+            }
+        }
+        return openTickets;
+    }
+
+    /**
+     * Метод, который ищет тикет по его айди
+     * @param id - айди тикета
+     * @return список таких тикетов
+     */
+    public Optional<Ticket> getTicket(long id) {
+        for (Map<Long, Ticket> userTickets : tickets.values()) {
+            Ticket ticket = userTickets.get(id);
+            if (ticket != null) {
+                return Optional.of(ticket);
+            }
+        }
+        return Optional.empty();
     }
 }

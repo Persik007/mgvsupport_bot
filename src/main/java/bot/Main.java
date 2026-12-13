@@ -22,7 +22,6 @@ public class Main {
         String botUsername = dotenv.get("BOT_NAME");
         String botToken = dotenv.get("BOT_TOKEN");
         Operators operatorIds = new Operators(dotenv.get("OPERATOR_IDS"));
-
         TicketStorage storage = new TicketStorage();
         BotLogic botLogic = new BotLogic(storage, operatorIds);
 
