@@ -26,40 +26,28 @@ public class Ticket {
         this.description = description;
     }
 
-
-    /**
-     * Override метода equals
-     * @param obj объект, который сравниваем
-     * @return boolean в зависимости от того, совпали ли они
-     */
     @Override
     public boolean equals(Object obj){
         if (this == obj){
             return true;
         }
-        else if (obj instanceof Ticket ticket) {
-            return ticket.id == this.id && ticket.description.equals(this.description);
-        }
-        else{
+        if (obj == null || obj.getClass() != this.getClass()){
             return false;
         }
+        Ticket ticket = (Ticket) obj;
+        return ticket.getId() == this.id;
     }
 
-    /**
-     * Override метода hashCode
-     * @return int
-     */
     @Override
     public int hashCode() {
-        return Objects.hash(id, description);
+        return Objects.hash(id);
     }
 
     /**
-     * Override метода toString
+     * Строковое представление класса Ticket
      * @return строковое представление
      */
-    @Override
-    public String toString() {
+    public String format(){
         return "№" + this.id + " " + this.description;
     }
 

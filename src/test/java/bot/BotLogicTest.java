@@ -132,15 +132,30 @@ class BotLogicTest {
     }
 
     /**
-     * Команда без номера или с неправильным номером — бот подсказывает, как её писать.
+     * Команда без номера: бот подсказывает, как её писать.
      */
     @Test
-    void testWrongNumberShowsHint() {
+    void testMissingNumberShowsHint() {
         Assertions.assertEquals("Укажите номер обращения, например: /edit 1",
                 botLogic.getAnswer(USER, "/edit"));
         Assertions.assertEquals("Укажите номер обращения, например: /ticket 1",
-                botLogic.getAnswer(USER, "/ticket abc"));
+                botLogic.getAnswer(USER, "/ticket"));
         Assertions.assertEquals("Укажите номер обращения, например: /delete 1",
+                botLogic.getAnswer(USER, "/delete"));
+    }
+
+    /**
+     * Номер указан, но он неправильный: бот сообщает о некорректном номере.
+     */
+    @Test
+    void testInvalidNumberShowsError() {
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(USER, "/ticket abc"));
+        Assertions.assertEquals("Некорректный номер",
                 botLogic.getAnswer(USER, "/delete 0"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(USER, "/edit -5"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(USER, "/ticket 1.5"));
     }
 }
