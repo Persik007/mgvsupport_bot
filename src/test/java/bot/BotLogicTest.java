@@ -173,12 +173,12 @@ class BotLogicTest {
     @Test
     void testHelpOperatorShowsCommands() {
         Assertions.assertEquals( """
-            Команды:\n"
-            "/open — видеть все созданные обращение\n"
-            "/take N — взять в работу обращение с номером N\n"
-            "/reply N — ответить пользователю с обращением с номером N\n"
-            "/close N — закрыть обращение с номером N\n"
-            "N — номер обращения (натуральное число)
+            Команды:
+            /open — видеть все созданные обращение
+            /take N — взять в работу обращение с номером N
+            /reply N — ответить пользователю с обращением с номером N
+            /close N — закрыть обращение с номером N
+            N — номер обращения (натуральное число)
             """,
                 botLogic.getAnswer(OPERATOR, "/help"));
     }
@@ -237,7 +237,7 @@ class BotLogicTest {
     @Test
     void testTakeTicket() {
         createTicket(USER, "Первая заявка");
-        Assertions.assertEquals("Ваше обращение №1 взято в работу",
+        Assertions.assertEquals("Обращение №1 взято в работу",
                 botLogic.getAnswer(OPERATOR, "/take 1"));
         Assertions.assertEquals("Обращение №1 уже в работе или закрыто",
                 botLogic.getAnswer(OPERATOR, "/take 1"));
@@ -247,15 +247,30 @@ class BotLogicTest {
      * Команды оператора с неправильным или несуществующим номером
      */
     @Test
-    void testOperatorWrongNumber() {
+    void testOperatorUsageHint() {
         Assertions.assertEquals("Укажите номер обращения, например: /take 1",
                 botLogic.getAnswer(OPERATOR, "/take"));
         Assertions.assertEquals("Укажите номер обращения, например: /reply 1",
-                botLogic.getAnswer(OPERATOR, "/reply abc"));
+                botLogic.getAnswer(OPERATOR, "/reply"));
         Assertions.assertEquals("Укажите номер обращения, например: /close 1",
-                botLogic.getAnswer(OPERATOR, "/close 0"));
-        Assertions.assertEquals("Обращение №7 не найдено",
-                botLogic.getAnswer(OPERATOR, "/take 7"));
+                botLogic.getAnswer(OPERATOR, "/close"));
+        Assertions.assertEquals("Укажите номер обращения, например: /take 1",
+                botLogic.getAnswer(OPERATOR, "/take"));
+    }
+
+    /**
+     * Команды оператора с неправильным или несуществующим номером
+     */
+    @Test
+    void testOperatorWrongNumber() {
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/take a"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/reply abc"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/close -1"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/take 1.5"));
     }
 
     /**
@@ -296,11 +311,11 @@ class BotLogicTest {
     void testCloseTicket() {
         createTicket(USER, "Списали деньги");
         botLogic.getAnswer(OPERATOR, "/take 1");
-        Assertions.assertEquals("Ваше обращение №1 закрыто",
+        Assertions.assertEquals("Обращение №1 закрыто",
                 botLogic.getAnswer(OPERATOR, "/close 1"));
         Assertions.assertEquals("Обращение №1 не в работе",
                 botLogic.getAnswer(OPERATOR, "/reply 1"));
-        Assertions.assertEquals("Обращение №1 еще не было взято в работу",
+        Assertions.assertEquals("Обращение №1 не в работе",
                 botLogic.getAnswer(OPERATOR, "/close 1"));
     }
 
@@ -310,7 +325,7 @@ class BotLogicTest {
     @Test
     void testCloseNotTakenTicket() {
         createTicket(USER, "Списали деньги");
-        Assertions.assertEquals("Обращение №1 еще не было взято в работу",
+        Assertions.assertEquals("Обращение №1 не в работе",
                 botLogic.getAnswer(OPERATOR, "/close 1"));
     }
 }

@@ -49,4 +49,65 @@ public class PatternMessages {
      */
     public static final String INVALID_NUMBER = "Некорректный номер";
 
+    /**
+     * Команда недоступна
+     */
+    public static final String COMMAND_UNAVAILABLE = "Команда недоступна";
+
+    /**
+     * Откытых заявок нет
+     */
+    public static final String OPEN_EMPTY = "Открытых заявок нет";
+
+    /**
+     * Такой заявки нет
+     */
+    public static final String NO_AVAILABLE = "Такой заявки нет";
+
+    /**
+     * Заявка в работе или закрыта
+     */
+    public static final String IN_PROGRESS = "Обращение №%d уже в работе или закрыто";
+
+    /**
+     * Обращение взято в работу
+     */
+    public static final String TAKE_IN_WORK = "Обращение №%d взято в работу";
+
+    /**
+     * Обращение взято в работу для пользователя
+     */
+    public static final String TAKE_IN_WORK_FOR_USER = "Ваше обращение №%d взято в работу";
+
+    /**
+     * Обращение НЕ взято в работу
+     */
+    public static final String NOT_IN_WORK = "Обращение №%d не в работе";
+
+    /**
+     * Ждем обращения
+     */
+    public static final String WAIT_REPLY = "Введите ответ на обращение №%d";
+
+    /**
+     * Ответ оператора отправлен
+     */
+    public static final String REPLY_OPERATOR = "Ответ на обращение №%d отправлен";
+
+    /**
+     * Ответ оператора отправлен для пользователя
+     */
+    public static final String REPLY_OPERATOR_FOR_USER = "Ответ оператора по обращению №%d: %s";
+
+
+    /**
+     * Обращение закрыто для пользователя
+     */
+    public static final String CLOSE_FOR_USER = "Ваше обращение №%d закрыто";
+
+    /**
+     * Обращение закрыто для оператора
+     */
+    public static final String CLOSE = "Обращение №%d закрыто";
+
 }

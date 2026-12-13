@@ -1,6 +1,7 @@
 package bot;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import exceptions.TicketException;
 import storage.Ticket;
@@ -28,14 +29,13 @@ public class BotLogic {
     /**
      * Сообщение помощи оператору
      */
-    private static final String HELP_OPERATORS_MESSAGE =
-            """
-            Команды:\n"
-            "/open — видеть все созданные обращение\n"
-            "/take N — взять в работу обращение с номером N\n"
-            "/reply N — ответить пользователю с обращением с номером N\n"
-            "/close N — закрыть обращение с номером N\n"
-            "N — номер обращения (натуральное число)
+    private static final String HELP_OPERATORS_MESSAGE = """
+            Команды:
+            /open — видеть все созданные обращение
+            /take N — взять в работу обращение с номером N
+            /reply N — ответить пользователю с обращением с номером N
+            /close N — закрыть обращение с номером N
+            N — номер обращения (натуральное число)
             """;
 
     /**
@@ -307,14 +307,16 @@ public class BotLogic {
      * @return список открытых обращений по возрастанию номера
      */
     private String openTickets(long chatId) {
-        if (!operatorIds.isOperator(chatId)) return "Команда недоступна";
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
         List<Ticket> tickets = storage.getOpenTickets();
         if (tickets.isEmpty()) {
-            return "Открытых заявок нет";
+            return PatternMessages.OPEN_EMPTY;
         }
         StringBuilder sb = new StringBuilder("Сейчас открыты заявки:");
         for (Ticket ticket : tickets) {
-            sb.append("\n").append(format(ticket))
+            sb.append("\n").append(ticket.format())
                     .append(" (пользователь ").append(ticket.getOwnerId()).append(")");
         }
         return sb.toString();
@@ -328,17 +330,26 @@ public class BotLogic {
      * @return ответ бота
      */
     private String takeTicket(long chatId, String command, String argument) {
-        if (!operatorIds.isOperator(chatId)) return "Команда недоступна";
-        Integer id = parseId(argument);
-        String error = operatorTicketCheck(id, command);
-        if (error != null)
-            return error;
-        Ticket ticket = storage.getTicket(id);
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
         if (ticket.getStatus() != TicketStatus.OPEN)
-            return "Обращение №" + id + " уже в работе или закрыто";
+            return PatternMessages.IN_PROGRESS.formatted(id);
         ticket.changeStatus(TicketStatus.IN_PROGRESS);
-        notifyOwner(chatId, ticket, "Ваше обращение №" + id + " взято в работу");
-        return "Обращение №" + id + " взято в работу";
+        notifyOwner(chatId, ticket, PatternMessages.TAKE_IN_WORK_FOR_USER.formatted(id));
+        return PatternMessages.TAKE_IN_WORK.formatted(id);
     }
 
     /**
@@ -350,17 +361,26 @@ public class BotLogic {
      * @return ответ бота
      */
     private String replyTicket(long chatId, UserSession session, String command, String argument) {
-        if (!operatorIds.isOperator(chatId)) return "Команда недоступна";
-        Integer id = parseId(argument);
-        String error = operatorTicketCheck(id, command);
-        if (error != null)
-            return error;
-        Ticket ticket = storage.getTicket(id);
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
         if (ticket.getStatus() != TicketStatus.IN_PROGRESS)
-            return "Обращение №" + id + " не в работе";
+            return PatternMessages.NOT_IN_WORK.formatted(id);
         session.setEditingTicketId(id);
         session.setState(DialogState.WAITING_NEW_REPLY);
-        return "Введите ответ на обращение №" + id;
+        return PatternMessages.WAIT_REPLY.formatted(id);
     }
 
     /**
@@ -373,15 +393,16 @@ public class BotLogic {
     private String sendReply(long chatId, UserSession session, String text) {
         int id = session.getEditingTicketId();
         session.reset();
-        Ticket ticket = storage.getTicket(id);
-        if (ticket == null) {
-            return notFound(id);
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
         }
-        if (ticket.getStatus() != TicketStatus.IN_PROGRESS) {
-            return "Обращение №" + id + " не в работе";
+        Ticket ticket = resultTicket.get();
+        if (ticket.getStatus() != TicketStatus.IN_PROGRESS){
+            return PatternMessages.NOT_IN_WORK.formatted(id);
         }
-        notifyOwner(chatId, ticket, "Ответ оператора по обращению №" + id + ": " + text);
-        return "Ответ на обращение №" + id + " отправлен";
+        notifyOwner(chatId, ticket, PatternMessages.REPLY_OPERATOR_FOR_USER.formatted(id, text));
+        return PatternMessages.REPLY_OPERATOR.formatted(id);
     }
 
     /**
@@ -392,26 +413,26 @@ public class BotLogic {
      * @return ответ бота
      */
     private String closeTicket(long chatId, String command, String argument) {
-        if (!operatorIds.isOperator(chatId)) return "Команда недоступна";
-        Integer id = parseId(argument);
-        String error = operatorTicketCheck(id, command);
-        if (error != null)
-            return error;
-        Ticket ticket = storage.getTicket(id);
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
         if (ticket.getStatus() != TicketStatus.IN_PROGRESS)
-            return "Обращение №" + id + " еще не было взято в работу";
+            return PatternMessages.NOT_IN_WORK.formatted(id);
         ticket.changeStatus(TicketStatus.CLOSED);
-        notifyOwner(chatId, ticket, "Ваше обращение №" + id + " закрыто");
-        return "Обращение №" + id + " закрыто";
-    }
-
-    /**
-     * Сообщение о том, что тикет не найден.
-     * @param id айди тикета
-     * @return ответ бота
-     */
-    private String notFound(long id) {
-        return PatternMessages.DELETE_TICKET.formatted(id);
+        notifyOwner(chatId, ticket, PatternMessages.CLOSE_FOR_USER.formatted(id));
+        return PatternMessages.CLOSE.formatted(id);
     }
 
     /**
