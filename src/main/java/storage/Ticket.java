@@ -1,5 +1,7 @@
 package storage;
 
+import java.util.Objects;
+
 /**
  * Класс, реализующий тикеты для пользователя
  */
@@ -36,6 +38,31 @@ public class Ticket {
         this.description = description;
     }
 
+    @Override
+    public boolean equals(Object obj){
+        if (this == obj){
+            return true;
+        }
+        if (obj == null || obj.getClass() != this.getClass()){
+            return false;
+        }
+        Ticket ticket = (Ticket) obj;
+        return ticket.getId() == this.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    /**
+     * Строковое представление класса Ticket
+     * @return строковое представление
+     */
+    public String format(){
+        return "№" + this.id + " " + this.description;
+    }
+
     /**
      * Возвращает айди билета
      * @return айди
@@ -64,7 +91,7 @@ public class Ticket {
      * меняет описание
      * @param description описание тикета
      */
-    public void changeDescription(String description){
+    public void setDescription(String description){
         this.description = description;
     }
 

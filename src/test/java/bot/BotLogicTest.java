@@ -5,7 +5,7 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import storage.Storage;
+import storage.TicketStorage;
 
 /**
  * Тесты для класса BotLogic.
@@ -30,7 +30,7 @@ class BotLogicTest {
     /**
      * Логика бота.
      */
-    private final BotLogic botLogic = new BotLogic(new Storage(), new Operators("123"));
+    private final BotLogic botLogic = new BotLogic(new TicketStorage(), new Operators("123"));
 
     /**
      * Создаёт обращение: /new и описание.
@@ -49,15 +49,15 @@ class BotLogicTest {
      */
     @Test
     void testHelpShowsCommands() {
-        Assertions.assertEquals( """
-            Команды:\n"
-            "/new — создать обращение\n"
-            "/list — мои обращения\n"
-            "/ticket N — показать обращение с номером N\n"
-            "/edit N — изменить описание обращения с номером N\n"
-            "/delete N — удалить обращение с номером N\n"
-            "N — номер обращения (натуральное число)
-            """,
+        Assertions.assertEquals("""
+                Команды:
+                /new — создать обращение
+                /list — мои обращения
+                /ticket N — показать обращение с номером N
+                /edit N — изменить описание обращения с номером N
+                /delete N — удалить обращение с номером N
+                N — номер обращения (натуральное число)
+                """,
                 botLogic.getAnswer(USER, "/help"));
     }
 
@@ -76,9 +76,10 @@ class BotLogicTest {
     void testListShowsTickets() {
         createTicket(USER, "Списали деньги, подписка не пришла");
         createTicket(USER, "Не работает на телефоне");
-        Assertions.assertEquals("Ваши обращения:\n"
-                        + "№1 Списали деньги, подписка не пришла\n"
-                        + "№2 Не работает на телефоне",
+        Assertions.assertEquals("""
+                        Ваши обращения:
+                        №1 Списали деньги, подписка не пришла
+                        №2 Не работает на телефоне""",
                 botLogic.getAnswer(USER, "/list"));
     }
 
@@ -138,16 +139,31 @@ class BotLogicTest {
     }
 
     /**
-     * Команда без номера или с неправильным номером — бот подсказывает, как её писать.
+     * Команда без номера: бот подсказывает, как её писать.
      */
     @Test
-    void testWrongNumberShowsHint() {
+    void testMissingNumberShowsHint() {
         Assertions.assertEquals("Укажите номер обращения, например: /edit 1",
                 botLogic.getAnswer(USER, "/edit"));
         Assertions.assertEquals("Укажите номер обращения, например: /ticket 1",
-                botLogic.getAnswer(USER, "/ticket abc"));
+                botLogic.getAnswer(USER, "/ticket"));
         Assertions.assertEquals("Укажите номер обращения, например: /delete 1",
+                botLogic.getAnswer(USER, "/delete"));
+    }
+
+    /**
+     * Номер указан, но он неправильный: бот сообщает о некорректном номере.
+     */
+    @Test
+    void testInvalidNumberShowsError() {
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(USER, "/ticket abc"));
+        Assertions.assertEquals("Некорректный номер",
                 botLogic.getAnswer(USER, "/delete 0"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(USER, "/edit -5"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(USER, "/ticket 1.5"));
     }
 
 

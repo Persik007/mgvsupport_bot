@@ -1,12 +1,10 @@
 package bot;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.*;
 
-import storage.Storage;
+import exceptions.TicketException;
 import storage.Ticket;
+import storage.TicketStorage;
 import storage.TicketStatus;
 
 /**
@@ -14,19 +12,17 @@ import storage.TicketStatus;
  * Получает сообщение от пользователя и возвращает ответ.
  */
 public class BotLogic {
-
     /**
      * Сообщение помощи.
      */
-    private static final String HELP_MESSAGE =
-            """
-            Команды:\n"
-            "/new — создать обращение\n"
-            "/list — мои обращения\n"
-            "/ticket N — показать обращение с номером N\n"
-            "/edit N — изменить описание обращения с номером N\n"
-            "/delete N — удалить обращение с номером N\n"
-            "N — номер обращения (натуральное число)
+    private static final String HELP_MESSAGE = """
+            Команды:
+            /new — создать обращение
+            /list — мои обращения
+            /ticket N — показать обращение с номером N
+            /edit N — изменить описание обращения с номером N
+            /delete N — удалить обращение с номером N
+            N — номер обращения (натуральное число)
             """;
 
     /**
@@ -44,8 +40,9 @@ public class BotLogic {
 
     /**
      * Хранилище
+     * Хранилище TicketStorage
      */
-    private final Storage storage;
+    private final TicketStorage storage;
 
     /**
      * Словарь сессий с пользователями
@@ -67,7 +64,7 @@ public class BotLogic {
      * Конструктор логики бота.
      * @param storage хранилище
      */
-    public BotLogic(Storage storage, Operators operatorIds) {
+    public BotLogic(TicketStorage storage, Operators operatorIds) {
 
         this.storage = storage;
         this.operatorIds = operatorIds;
@@ -107,6 +104,11 @@ public class BotLogic {
     private void sendTo(long chatId, String text) {
         outgoingMessages.add(new BotMessage(chatId, text));
     }
+
+    /**
+     * Метод, оповещающий другого пользователя.
+     * @param text текст сообщения
+     */
     private void notifyOwner(long operatorChatId, Ticket ticket, String text) {
         if (ticket.getOwnerId() != operatorChatId) {
             sendTo(ticket.getOwnerId(), text);
@@ -142,11 +144,11 @@ public class BotLogic {
 
         return switch (command) {
             case "/start", "/help" -> operatorIds.isOperator(chatId) ? HELP_OPERATORS_MESSAGE : HELP_MESSAGE;
-            case "/new" -> startNewTicket(session);
-            case "/list" -> listTickets(chatId);
-            case "/ticket" -> showTicket(chatId, command, argument);
-            case "/edit" -> startEdit(chatId, session, command, argument);
-            case "/delete" -> deleteTicket(chatId, command, argument);
+            case "/new" -> handleStartNewTicket(session);
+            case "/list" -> handleShowAllTickets(chatId);
+            case "/ticket" -> handleShowTicket(chatId, command, argument);
+            case "/edit" -> handleEditCommand(chatId, session, command, argument);
+            case "/delete" -> handleDelete(chatId, command, argument);
             case "/open" -> openTickets(chatId);
             case "/take" -> takeTicket(chatId, command, argument);
             case "/reply" -> replyTicket(chatId, session, command, argument);
@@ -164,8 +166,8 @@ public class BotLogic {
      */
     private String handleText(long chatId, UserSession session, String text) {
         return switch (session.getState()) {
-            case WAITING_DESCRIPTION -> createTicket(chatId, session, text);
-            case WAITING_NEW_DESCRIPTION -> updateTicket(chatId, session, text);
+            case WAITING_DESCRIPTION -> handleCreateTicket(chatId, session, text);
+            case WAITING_NEW_DESCRIPTION -> handleUpdateTicket(chatId, session, text);
             case WAITING_NEW_REPLY -> sendReply(chatId, session, text);
             case WAITING_COMMAND -> "Чтобы создать обращение, напишите /new. Список команд: /help";
         };
@@ -174,11 +176,10 @@ public class BotLogic {
     /**
      * Метод создания тикета.
      * @param session сессия с пользователем
-     * @return ответ бота
      */
-    private String startNewTicket(UserSession session) {
+    private String handleStartNewTicket(UserSession session) {
         session.setState(DialogState.WAITING_DESCRIPTION);
-        return "Опишите проблему";
+        return PatternMessages.START_TICKET;
     }
 
     /**
@@ -188,43 +189,49 @@ public class BotLogic {
      * @param description описание тикета
      * @return ответ бота
      */
-    private String createTicket(long chatId, UserSession session, String description) {
+    private String handleCreateTicket(long chatId, UserSession session, String description) {
         long id = storage.addUserTicket(chatId, description);
         session.reset();
-        return "Обращение №" + id + " создано";
+        return PatternMessages.CREATE_TICKET.formatted(id);
     }
 
     /**
-     * Показать список всех тикетов.
+     * Метод для показа всех тикетов
      * @param chatId айди чата
      * @return ответ бота
      */
-    private String listTickets(long chatId) {
-        List<Ticket> tickets = storage.getAllUserTickets(chatId);
+    private String handleShowAllTickets(long chatId) {
+        Collection<Ticket> tickets = storage.getAllUserTickets(chatId);
         if (tickets.isEmpty()) {
-            return "У вас пока нет обращений";
+            return PatternMessages.NO_TICKETS;
         }
         StringBuilder result = new StringBuilder("Ваши обращения:");
         for (Ticket ticket : tickets) {
-            result.append("\n").append(format(ticket));
+            result.append("\n").append(ticket.format());
         }
         return result.toString();
     }
 
     /**
-     * Показать тикет по его айди.
+     * Метод, чтобы показать один тикет
      * @param chatId айди чата
      * @param command команда
      * @param argument номер тикета
      * @return ответ бота
      */
-    private String showTicket(long chatId, String command, String argument) {
-        Integer id = parseId(argument);
-        String error = ticketCheck(id, command, chatId);
-        if (error != null)
-            return error;
-        Ticket ticket = storage.getUserTicket(chatId, id);
-        return format(ticket);
+    private String handleShowTicket(long chatId, String command, String argument) {
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getUserTicket(chatId, id);
+        if (resultTicket.isEmpty())
+            return PatternMessages.NOT_FOUND.formatted(id);
+        Ticket ticket = resultTicket.get();
+        return ticket.format();
     }
 
     /**
@@ -233,50 +240,65 @@ public class BotLogic {
      * @param session сессия с пользователем
      * @param command команда
      * @param argument номер тикета
-     * @return ответ бота
+     * @return id сообщения
      */
-    private String startEdit(long chatId, UserSession session, String command, String argument) {
-        Integer id = parseId(argument);
-        String error = ticketCheck(id, command, chatId);
-        if (error != null)
-            return error;
+    private String handleEditCommand(long chatId, UserSession session, String command, String argument) {
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> ticket = storage.getUserTicket(chatId, id);
+        if (ticket.isEmpty()){
+            return PatternMessages.NOT_FOUND.formatted(id);
+        }
         session.setEditingTicketId(id);
         session.setState(DialogState.WAITING_NEW_DESCRIPTION);
-        return "Введите новое описание обращения №" + id;
+        return PatternMessages.START_NEW_DESCRIPTION.formatted(id);
     }
 
     /**
-     * Метод, сохраняющий новое описание тикета.
+     * , сохраняющий новое описание тикета.
      * @param chatId айди чата
      * @param session сессия с пользователем
      * @param description новое описание тикета
      * @return ответ бота
      */
-    private String updateTicket(long chatId, UserSession session, String description) {
+    private String handleUpdateTicket(long chatId, UserSession session, String description) {
         int id = session.getEditingTicketId();
         session.reset();
-        Ticket ticket = storage.getUserTicket(chatId, id);
-        if (ticket == null) {
-            return notFound(id);
+        Optional<Ticket> result = storage.getUserTicket(chatId, id);
+        if (result.isEmpty()) {
+            return PatternMessages.NOT_FOUND.formatted(id);
         }
-        ticket.changeDescription(description);
-        return "Обращение №" + id + " обновлено";
+        Ticket ticket = result.get();
+        ticket.setDescription(description);
+        return PatternMessages.UPDATE_DESCRIPTION.formatted(id);
     }
 
     /**
-     * Удалить тикет по его айдишнику.
+     * Метод, чтобы удалить тикет
      * @param chatId айди чата
      * @param command команда
      * @param argument номер тикета
      * @return ответ бота
      */
-    private String deleteTicket(long chatId, String command, String argument) {
-        Integer id = parseId(argument);
-        String error = ticketCheck(id, command, chatId);
-        if (error != null)
-            return error;
+    private String handleDelete(long chatId, String command, String argument) {
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> ticket = storage.getUserTicket(chatId, id);
+        if (ticket.isEmpty()){
+            return PatternMessages.NOT_FOUND.formatted(id);
+        }
         storage.deleteUserTicket(chatId, id);
-        return "Обращение №" + id + " удалено";
+        return PatternMessages.DELETE_TICKET.formatted(id);
     }
 
     /**
@@ -317,7 +339,7 @@ public class BotLogic {
         ticket.changeStatus(TicketStatus.IN_PROGRESS);
         notifyOwner(chatId, ticket, "Ваше обращение №" + id + " взято в работу");
         return "Обращение №" + id + " взято в работу";
-    }   
+    }
 
     /**
      * Ответить на обращение: запоминает номер и просит оператора ввести текст.
@@ -384,21 +406,12 @@ public class BotLogic {
     }
 
     /**
-     * Метод, превращающий тикет в строку.
-     * @param ticket тикет
-     * @return строка вида «№1 Описание»
-     */
-    private String format(Ticket ticket) {
-        return "№" + ticket.getId() + " " + ticket.getDescription();
-    }
-
-    /**
      * Сообщение о том, что тикет не найден.
      * @param id айди тикета
      * @return ответ бота
      */
     private String notFound(long id) {
-        return "Обращение №" + id + " не найдено";
+        return PatternMessages.DELETE_TICKET.formatted(id);
     }
 
     /**
@@ -406,49 +419,31 @@ public class BotLogic {
      * @param argument текст после команды
      * @return номер тикета или null, если это не натуральное число
      */
-    private Integer parseId(String argument) {
+    private Optional<Integer> parseId(String argument) {
         try {
             int id = Integer.parseInt(argument);
             if (id <= 0) {
-                return null;
+                return Optional.empty();
             }
-            return id;
+            return Optional.of(id);
         } catch (NumberFormatException e) {
-            return null;
+            return Optional.empty();
         }
     }
 
     /**
-     * Подсказка, как правильно написать команду с номером.
-     * @param command команда
-     * @return ответ бота
+     * Метод для валидации тикета
+     * @param command команда, которую выбрали
+     * @throws TicketException если неправильно указан номер
      */
-    private String usageHint(String command) {
-        return "Укажите номер обращения, например: " + command + " 1";
-    }
-    private String ticketCheck(Integer id, String command, Long chatId){
-        if (id == null) {
-            return usageHint(command);
+    private Integer validateTicketNumber(String argument, String command) throws TicketException {
+        if (argument.isEmpty()){
+            throw new TicketException(PatternMessages.USAGE_HINT.formatted(command));
         }
-        if (storage.getUserTicket(chatId, id) == null) {
-            return notFound(id);
+        Optional<Integer> result = parseId(argument);
+        if (result.isEmpty()){
+            throw new TicketException(PatternMessages.INVALID_NUMBER);
         }
-        return null;
-    }
-
-    /**
-     * Подсказка, как правильно написать команду с номером для оператора
-     * @param command команда
-     * @return ответ бота
-     */
-    private String operatorTicketCheck(Integer id, String command) {
-        if (id == null) {
-            return usageHint(command);
-        }
-        if (storage.getTicket(id) == null) {
-            return notFound(id);
-        }
-        return null;
+        return result.get();
     }
 }
-
