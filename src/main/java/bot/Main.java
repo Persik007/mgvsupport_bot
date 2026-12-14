@@ -1,5 +1,6 @@
 package bot;
 
+import ai.AIClient;
 import org.telegram.telegrambots.meta.TelegramBotsApi;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
@@ -21,9 +22,10 @@ public class Main {
         Dotenv dotenv = Dotenv.load();
         String botUsername = dotenv.get("BOT_NAME");
         String botToken = dotenv.get("BOT_TOKEN");
-        Operators operatorIds = new Operators(dotenv.get("OPERATOR_IDS"));
+        Administrators administratorsIds = new Administrators(dotenv.get("OPERATOR_IDS"));
         TicketStorage storage = new TicketStorage();
-        BotLogic botLogic = new BotLogic(storage, operatorIds);
+        AIClient aiClient = new AIClient(dotenv.get("AI_API_KEY"));
+        BotLogic botLogic = new BotLogic(storage, administratorsIds, aiClient);
 
         TelegramBotsApi botsApi = new TelegramBotsApi(DefaultBotSession.class);
         botsApi.registerBot(new TelegramBot(botUsername, botToken, botLogic));

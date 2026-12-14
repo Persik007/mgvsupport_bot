@@ -110,4 +110,13 @@ public class PatternMessages {
      */
     public static final String CLOSE = "Обращение №%d закрыто";
 
+    /**
+     * Введите номер
+     */
+    public static final String ASK_TICKET_NUMBER = "Введите номер обращения:";
+
+    /**
+     * Введите номер
+     */
+    public static final String UNKNOWN_COMMAND = "Неизвестная команда. Список команд: /help";
 }

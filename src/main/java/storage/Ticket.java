@@ -1,7 +1,11 @@
 package storage;
 
+import exceptions.TicketException;
 import topic.Topic;
 
+import java.sql.Time;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 
 /**
@@ -32,6 +36,16 @@ public class Ticket {
      * Статус тикета
      */
     private TicketStatus status = TicketStatus.OPEN;
+
+    /**
+     * Время открытия тикета
+     */
+    private Instant startingTime;
+
+    /**
+     * Время закрытия тикета
+     */
+    private Instant closingTime;
 
     /**
      * Конструктор тикета
@@ -132,5 +146,29 @@ public class Ticket {
      */
     public void changeTopic(Topic topic){
         this.topic = topic;
+    }
+
+    /**
+     * Время взятия тикета
+     */
+    public void startTicket(){
+        this.startingTime = Instant.now();
+    }
+
+    /**
+     * Время закрытия тикета
+     */
+    public void closeTicket(){
+        this.closingTime = Instant.now();
+    }
+
+    /**
+     * Возвращает, какое время было потрачено на закрытие
+     */
+    public Duration takeTime() {
+        if (this.closingTime == null || this.startingTime == null){
+            return Duration.ZERO;
+        }
+        return Duration.between(closingTime, startingTime);
     }
 }

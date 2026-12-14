@@ -17,6 +17,10 @@ public class UserSession {
      */
     private int editingTicketId;
     /**
+     * Команда, для которой бот ждет аргумент
+     */
+    private String pendingCommand;
+    /**
      * Возвращает текущее состояние диалога
      * @return текущее состояние диалога
      */
@@ -44,11 +48,28 @@ public class UserSession {
     public void setEditingTicketId(int editingTicketId) {
         this.editingTicketId = editingTicketId;
     }
+
+    /**
+     * Возвращает команду, для которой бот ждёт аргумент
+     * @return команда, ожидающая аргумент, или null, если ничего не ждём
+     */
+    public String getPendingCommand() {
+        return pendingCommand;
+    }
+
+    /**
+     * Запоминает команду, для которой бот ждёт аргумент
+     * @param pendingCommand команда
+     */
+    public void setPendingCommand(String pendingCommand) {
+        this.pendingCommand = pendingCommand;
+    }
     /**
      * Сбрасывает состояние диалога и id редактируемого тикета, бот снова ждет команду от пользователя
      */
     public void reset() {
         this.state = DialogState.WAITING_COMMAND;
         this.editingTicketId = 0;
+        this.pendingCommand = null;
     }
 }

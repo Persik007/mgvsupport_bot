@@ -8,9 +8,17 @@ public enum DialogState {
      */
     WAITING_COMMAND,
     /**
+     * Бот ждет темы для нового обращения
+     */
+    WAITING_TOPIC,
+    /**
      * Бот ждет описание проблемы для нового обращения
      */
     WAITING_DESCRIPTION,
+    /**
+     * Бот ждет новую тему для редактируемого обращения
+     */
+    WAITING_NEW_TOPIC,
     /**
      * Бот ждет новое описание для редактируемого сообщения
      */
@@ -18,5 +26,15 @@ public enum DialogState {
     /**
      * Бот ждет от оператора текст ответа на обращение
      */
-    WAITING_NEW_REPLY;
+    WAITING_NEW_REPLY,
+
+
+    /**
+     * Бот ждет от пользователя номер в виде long
+     */
+    WAITING_LONG_ARGUMENT,
+    /**
+     * Бот ждет от пользователя номер в виде String
+     */
+    WAITING_STRING_ARGUMENT
 }

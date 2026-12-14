@@ -2,6 +2,7 @@ package bot;
 
 import java.util.List;
 
+import ai.AIClient;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class BotLogicTest {
     /**
      * Логика бота.
      */
-    private final BotLogic botLogic = new BotLogic(new TicketStorage(), new Operators("123"));
+    private final BotLogic botLogic = new BotLogic(new TicketStorage(), new Administrators("123"), new AIClient("1"));
 
     /**
      * Создаёт обращение: /new и описание.
@@ -199,9 +200,10 @@ class BotLogicTest {
     void testOpenTickets() {
         createTicket(USER, "Первая заявка");
         createTicket(OTHER_USER, "Вторая заявка");
-        Assertions.assertEquals("Сейчас открыты заявки:\n"
-                        + "№1 Первая заявка (пользователь 1)\n"
-                        + "№2 Вторая заявка (пользователь 2)",
+        Assertions.assertEquals("""
+                        Сейчас открыты заявки:
+                        №1 Первая заявка (пользователь 1)
+                        "№2 Вторая заявка (пользователь 2)""",
                 botLogic.getAnswer(OPERATOR, "/open"));
     }
 
@@ -213,8 +215,9 @@ class BotLogicTest {
         createTicket(USER, "Первая заявка");
         createTicket(USER, "Вторая заявка");
         botLogic.getAnswer(OPERATOR, "/take 1");
-        Assertions.assertEquals("Сейчас открыты заявки:\n"
-                        + "№2 Вторая заявка (пользователь 1)",
+        Assertions.assertEquals("""
+                        Сейчас открыты заявки:
+                        №2 Вторая заявка (пользователь 1)""",
                 botLogic.getAnswer(OPERATOR, "/open"));
     }
 
