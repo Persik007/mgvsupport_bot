@@ -9,6 +9,7 @@ import exceptions.TicketException;
 import storage.Ticket;
 import storage.TicketStorage;
 import storage.TicketStatus;
+import topic.TopicHandler;
 
 /**
  * Класс, реализующий логику работы бота.
@@ -22,9 +23,10 @@ public class BotLogic {
             Команды:
             /new — создать обращение
             /list — мои обращения
-            /ticket N — показать обращение с номером N
-            /edit N — изменить описание обращения с номером N
-            /delete N — удалить обращение с номером N
+            /ticket — показать обращение с номером N
+            /edit_description_ticket — изменить описание обращения с номером N
+            /edit_topic_ticket — изменить тему обращения с номером N
+            /delete — удалить обращение с номером N
             N — номер обращения (натуральное число)
             """;
 
@@ -34,9 +36,14 @@ public class BotLogic {
     private static final String HELP_OPERATORS_MESSAGE = """
             Команды:
             /open — видеть все созданные обращение
-            /take N — взять в работу обращение с номером N
-            /reply N — ответить пользователю с обращением с номером N
-            /close N — закрыть обращение с номером N
+            /take — взять в работу обращение с номером N
+            /reply — ответить пользователю с обращением с номером N
+            /close — закрыть обращение с номером N
+            /list_topics - список всех доступных тем
+            /add_topic - создание новой темы
+            /delete_topic - удаление темы
+            /edit_topic - изменение темы
+            /add_solutions - добавление нового решения
             N — номер обращения (натуральное число)
             """;
 
@@ -61,6 +68,11 @@ public class BotLogic {
      * которые нужно отправить вместе с ответом бота
      */
     private final List<BotMessage> outgoingMessages = new ArrayList<>();
+
+    /**
+     * Класс, отвечающий за темы
+     */
+    private final TopicHandler topicHandler = new TopicHandler();
 
     /**
      * Конструктор логики бота.

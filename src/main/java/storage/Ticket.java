@@ -1,5 +1,7 @@
 package storage;
 
+import topic.Topic;
+
 import java.util.Objects;
 
 /**
@@ -22,6 +24,11 @@ public class Ticket {
     private String description;
 
     /**
+     * Тема тикета
+     */
+    private Topic topic;
+
+    /**
      * Статус тикета
      */
     private TicketStatus status = TicketStatus.OPEN;
@@ -32,10 +39,11 @@ public class Ticket {
      * @param ownerId айди чата автора билета
      * @param description описание проблемы билета
      */
-    public Ticket(long id, long ownerId, String description){
+    public Ticket(long id, long ownerId, String description, Topic topic){
         this.id = id;
         this.ownerId = ownerId;
         this.description = description;
+        this.topic = topic;
     }
 
     @Override
@@ -60,7 +68,7 @@ public class Ticket {
      * @return строковое представление
      */
     public String format(){
-        return "№" + this.id + " " + this.description;
+        return "№" + this.id + " " + this.topic.format() + this.description;
     }
 
     /**
@@ -109,5 +117,20 @@ public class Ticket {
      */
     public void changeStatus(TicketStatus status){
         this.status = status;
+    }
+
+    /**
+     * Возвращает тему тикета
+     * @return тема
+     */
+    public Topic getTopic(){
+        return this.topic;
+    }
+
+    /**
+     * меняет тему тикета
+     */
+    public void changeTopic(Topic topic){
+        this.topic = topic;
     }
 }
