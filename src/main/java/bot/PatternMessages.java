@@ -164,4 +164,9 @@ public class PatternMessages {
      * Нет операторов
      */
     public static final String NO_OPERATORS = "Операторов сейчас нет";
+
+    /**
+     * Нет операторов
+     */
+    public static final String DELETE_TOPIC = "Какую тему удалим?";
 }

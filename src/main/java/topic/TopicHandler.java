@@ -14,16 +14,17 @@ public class TopicHandler {
     /**
      * Счетчик, чтобы у каждой темы был свой уникальный номер
      */
-    private AtomicLong TopicCounter = new AtomicLong(0);
+    private AtomicLong TopicCounter = new AtomicLong(1);
+
     /**
      * Хранение решений для каждой темы
      */
-    public HashMap<Long, List<String>> solutions;
+    public HashMap<String, List<String>> solutions;
 
     /**
      * Хранение темы
      */
-    public HashMap<Long, Topic> topics;
+    public HashMap<String, Topic> topics;
 
     /**
      * Конструктор класса
@@ -31,6 +32,7 @@ public class TopicHandler {
     public TopicHandler(){
         this.solutions = new HashMap<>();
         this.topics = new HashMap<>();
+        topics.putIfAbsent("Другое", new Topic(0, "Другое"));
     }
 
     /**
@@ -63,16 +65,16 @@ public class TopicHandler {
      */
     public void createTopic(String newTitle) {
         long id = TopicCounter.addAndGet(1);
-        solutions.computeIfAbsent(id, k -> new ArrayList<String>());
-        topics.computeIfAbsent(id, k -> new Topic(id, newTitle));
+        solutions.computeIfAbsent(newTitle, k -> new ArrayList<String>());
+        topics.computeIfAbsent(newTitle, k -> new Topic(id, newTitle));
     }
 
     /**
      * Метод для удаления темы
-     * @param topicId - номер для удаления
+     * @param deleteTitle - номер для удаления
      */
-    public void deleteTopic(long topicId) {
-        solutions.remove(topicId);
-        topics.remove(topicId);
+    public void deleteTopic(String deleteTitle) {
+        solutions.remove(deleteTitle);
+        topics.remove(deleteTitle);
     }
 }
