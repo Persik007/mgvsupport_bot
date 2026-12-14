@@ -14,7 +14,7 @@ public class TopicHandler {
     /**
      * Счетчик, чтобы у каждой темы был свой уникальный номер
      */
-    private AtomicLong TopicCounter = new AtomicLong();
+    private AtomicLong TopicCounter = new AtomicLong(0);
     /**
      * Хранение решений для каждой темы
      */

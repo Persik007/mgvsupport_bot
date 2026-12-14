@@ -8,6 +8,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Класс ИИ
@@ -24,6 +26,11 @@ public class AIClient {
      */
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper mapper = new ObjectMapper();
+
+    /**
+     * Общее число решенных
+     */
+    private AtomicInteger countSolved = new AtomicInteger(0);
 
     public AIClient(String apiKey){
         this.apiKey = System.getenv("AI_API_KEY");
@@ -56,5 +63,20 @@ public class AIClient {
 
         JsonNode json = mapper.readTree(response.body());
         return json.at("/choices/0/message/content").asText();
+    }
+
+    /**
+     * Получаем общее количество решенных ИИ задач
+     * @return число
+     */
+    public Integer getCountSolved(){
+        return this.countSolved.get();
+    }
+
+    /**
+     * Увеличиваем общее количество задач
+     */
+    public void addNewSolved(){
+        countSolved.addAndGet(1);
     }
 }

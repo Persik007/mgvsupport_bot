@@ -1,5 +1,8 @@
 package storage;
 
+import bot.PatternMessages;
+import exceptions.TicketException;
+
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -100,5 +103,46 @@ public class TicketStorage {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Метод, который показывает последний созданный номер тикета
+     * @return список таких тикетов
+     */
+    public long getLastCreatedNumber() {
+        return counter.get();
+    }
+
+    /**
+     * Метод для валидации тикета
+     * @param command команда, которую выбрали
+     * @throws TicketException если неправильно указан номер
+     */
+    public Integer validateTicketNumber(String argument, String command) throws TicketException {
+        if (argument.isEmpty()){
+            throw new TicketException(PatternMessages.USAGE_HINT.formatted(command));
+        }
+        Optional<Integer> result = parseId(argument);
+        if (result.isEmpty()){
+            throw new TicketException(PatternMessages.INVALID_NUMBER);
+        }
+        return result.get();
+    }
+
+    /**
+     * Метод, превращающий текст в номер тикета.
+     * @param argument текст после команды
+     * @return номер тикета или null, если это не натуральное число
+     */
+    public Optional<Integer> parseId(String argument) {
+        try {
+            int id = Integer.parseInt(argument);
+            if (id <= 0) {
+                return Optional.empty();
+            }
+            return Optional.of(id);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 }

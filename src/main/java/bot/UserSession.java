@@ -20,6 +20,27 @@ public class UserSession {
      * Команда, для которой бот ждет аргумент
      */
     private String pendingCommand;
+
+    /**
+     * Первый ответ пользователя в двушаговых командах (/edit_topic, /add_solutions)
+     */
+    private String firstArgument;
+
+    /**
+     * Возвращает первый ответ пользователя
+     * @return первый ответ пользователя
+     */
+    private String getFirstArgument(){
+        return firstArgument;
+    }
+
+    /**
+     * Устанавливает первый ответ пользователя
+     * @param firstArgument
+     */
+    private void setFirstArgument(String firstArgument){
+        this.firstArgument = firstArgument;
+    }
     /**
      * Возвращает текущее состояние диалога
      * @return текущее состояние диалога
@@ -71,5 +92,6 @@ public class UserSession {
         this.state = DialogState.WAITING_COMMAND;
         this.editingTicketId = 0;
         this.pendingCommand = null;
+        this.firstArgument = null;
     }
 }

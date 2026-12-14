@@ -1,8 +1,6 @@
 package bot.commands;
 
-import bot.PatternMessages;
 import bot.UserSession;
-
 /**
  * Интерфейс для реализации команды
  */
@@ -21,12 +19,15 @@ public interface Command {
     String start(long chatId, UserSession session);
 
     /**
+     * Проверка доступности комманды
+     * @param chatId
+     */
+     boolean isAllowed(long chatId);
+
+    /**
      * Вызывается, когда пользователь сам написал команду
      * @param chatId - чат пользователя
      * @param session - сессия с пользователем
      */
-    default String handleInput(long chatId, UserSession session){
-        session.reset();
-        return PatternMessages.UNKNOWN_COMMAND;
-    }
+    String handleInput(long chatId, UserSession session, String text);
 }

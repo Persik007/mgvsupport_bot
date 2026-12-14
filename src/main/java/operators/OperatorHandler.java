@@ -3,6 +3,8 @@ package operators;
 import exceptions.OperatorException;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Класс, который отвечает за управление операторами
@@ -33,8 +35,8 @@ public class OperatorHandler {
      * Метод удаления оператора в список операторов
      * @param operatorId - айди оператора
      */
-    public void removeOperator(long operatorId){
-        ids.remove(operatorId);
+    public boolean removeOperator(long operatorId){
+        return ids.remove(operatorId) != null;
     }
 
     /**
@@ -46,6 +48,13 @@ public class OperatorHandler {
             throw new OperatorException("Неккоректный айди");
         }
         return ids.get(operatorId);
+    }
+
+    /**
+     * Метод получения айдишников операторов
+     */
+    public Set<Long> getIds(){
+        return ids.keySet();
     }
 
     /**

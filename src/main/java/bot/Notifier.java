@@ -30,7 +30,7 @@ public class Notifier {
      * @param chatId айди чата получателя
      * @param text текст сообщения
      */
-    private void sendTo(long chatId, String text) {
+    public void sendTo(long chatId, String text) {
         outgoingMessages.add(new BotMessage(chatId, text));
     }
 
@@ -40,7 +40,7 @@ public class Notifier {
      * @param ticket билет пользователя
      * @param text текст сообщения
      */
-    private void notifyOwner(long operatorChatId, Ticket ticket, String text) {
+    public void notifyOwner(long operatorChatId, Ticket ticket, String text) {
         if (ticket.getOwnerId() != operatorChatId) {
             sendTo(ticket.getOwnerId(), text);
         }

@@ -119,4 +119,49 @@ public class PatternMessages {
      * Введите номер
      */
     public static final String UNKNOWN_COMMAND = "Неизвестная команда. Список команд: /help";
+
+    /**
+     * Введите номер
+     */
+    public static final String START_BOT = "Чтобы создать обращение, напишите /new. Список команд: /help";
+
+    /**
+     * Пользователь уже оператор
+     */
+    public static final String ALREADY_OPERATOR = "Пользователь %d уже оператор";
+
+    /**
+     * Пользователь назначили оператором
+     */
+    public static final String APPOINTED_OPERATOR = "Пользователь %d назначен оператором";
+
+    /**
+     * Назначьте оператора
+     */
+    public static final String APPOINT_OPERATOR = "Введите Id нового оператора";
+
+    /**
+     * Удалите оператора
+     */
+    public static final String DELETE_OPERATOR = "Введите id оператора";
+
+    /**
+     * Удалите оператора
+     */
+    public static final String DELETED_OPERATOR = "Оператор %d был удален";
+
+    /**
+     * Удалите оператора
+     */
+    public static final String ALREADY_NOT_OPERATOR = "Пользователь %d не был оператором";
+
+    /**
+     * Статистика оператора
+     */
+    public static final String STATISTIC = "Введите id оператора";
+
+    /**
+     * Нет операторов
+     */
+    public static final String NO_OPERATORS = "Операторов сейчас нет";
 }
