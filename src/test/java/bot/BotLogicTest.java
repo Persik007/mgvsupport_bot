@@ -1,5 +1,7 @@
 package bot;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -21,9 +23,14 @@ class BotLogicTest {
     private static final long OTHER_USER = 2;
 
     /**
+     * id оператора
+     */
+    private static final long OPERATOR = 123;
+
+    /**
      * Логика бота.
      */
-    private final BotLogic botLogic = new BotLogic(new TicketStorage());
+    private final BotLogic botLogic = new BotLogic(new TicketStorage(), new Operators("123"));
 
     /**
      * Создаёт обращение: /new и описание.
@@ -157,5 +164,168 @@ class BotLogicTest {
                 botLogic.getAnswer(USER, "/edit -5"));
         Assertions.assertEquals("Некорректный номер",
                 botLogic.getAnswer(USER, "/ticket 1.5"));
+    }
+
+
+    /**
+     * Команда помощи для оператора
+     */
+    @Test
+    void testHelpOperatorShowsCommands() {
+        Assertions.assertEquals( """
+            Команды:
+            /open — видеть все созданные обращение
+            /take N — взять в работу обращение с номером N
+            /reply N — ответить пользователю с обращением с номером N
+            /close N — закрыть обращение с номером N
+            N — номер обращения (натуральное число)
+            """,
+                botLogic.getAnswer(OPERATOR, "/help"));
+    }
+
+    /**
+     * /open без обращений
+     */
+    @Test
+    void testOpenTicketsEmpty() {
+        Assertions.assertEquals("Открытых заявок нет",
+                botLogic.getAnswer(OPERATOR, "/open"));
+    }
+
+    /**
+     * /open показывает открытые обращения всех пользователей
+     */
+    @Test
+    void testOpenTickets() {
+        createTicket(USER, "Первая заявка");
+        createTicket(OTHER_USER, "Вторая заявка");
+        Assertions.assertEquals("Сейчас открыты заявки:\n"
+                        + "№1 Первая заявка (пользователь 1)\n"
+                        + "№2 Вторая заявка (пользователь 2)",
+                botLogic.getAnswer(OPERATOR, "/open"));
+    }
+
+    /**
+     * /open не показывает обращения, взятые в работу
+     */
+    @Test
+    void testOpenHidesTakenTickets() {
+        createTicket(USER, "Первая заявка");
+        createTicket(USER, "Вторая заявка");
+        botLogic.getAnswer(OPERATOR, "/take 1");
+        Assertions.assertEquals("Сейчас открыты заявки:\n"
+                        + "№2 Вторая заявка (пользователь 1)",
+                botLogic.getAnswer(OPERATOR, "/open"));
+    }
+
+    /**
+     * Проверяем, что у пользователя нет доступа к командам оператора
+     */
+    @Test
+    void testUserTryOperatorCommand() {
+        createTicket(USER, "Списали деньги");
+        Assertions.assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/open"));
+        Assertions.assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/take 1"));
+        Assertions.assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/reply 1"));
+        Assertions.assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/close 1"));
+    }
+
+
+    /**
+     * /take берёт открытое обращение в работу, повторно взять его нельзя
+     */
+    @Test
+    void testTakeTicket() {
+        createTicket(USER, "Первая заявка");
+        Assertions.assertEquals("Обращение №1 взято в работу",
+                botLogic.getAnswer(OPERATOR, "/take 1"));
+        Assertions.assertEquals("Обращение №1 уже в работе или закрыто",
+                botLogic.getAnswer(OPERATOR, "/take 1"));
+    }
+
+    /**
+     * Команды оператора с неправильным или несуществующим номером
+     */
+    @Test
+    void testOperatorUsageHint() {
+        Assertions.assertEquals("Укажите номер обращения, например: /take 1",
+                botLogic.getAnswer(OPERATOR, "/take"));
+        Assertions.assertEquals("Укажите номер обращения, например: /reply 1",
+                botLogic.getAnswer(OPERATOR, "/reply"));
+        Assertions.assertEquals("Укажите номер обращения, например: /close 1",
+                botLogic.getAnswer(OPERATOR, "/close"));
+        Assertions.assertEquals("Укажите номер обращения, например: /take 1",
+                botLogic.getAnswer(OPERATOR, "/take"));
+    }
+
+    /**
+     * Команды оператора с неправильным или несуществующим номером
+     */
+    @Test
+    void testOperatorWrongNumber() {
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/take a"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/reply abc"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/close -1"));
+        Assertions.assertEquals("Некорректный номер",
+                botLogic.getAnswer(OPERATOR, "/take 1.5"));
+    }
+
+    /**
+     * /reply: бот просит текст и отправляет его автору обращения
+     */
+    @Test
+    void testReplyTicket() {
+        createTicket(USER, "Списали деньги");
+        botLogic.getAnswer(OPERATOR, "/take 1");
+        botLogic.takeOutgoingMessages();
+        Assertions.assertEquals("Введите ответ на обращение №1",
+                botLogic.getAnswer(OPERATOR, "/reply 1"));
+        Assertions.assertEquals("Ответ на обращение №1 отправлен",
+                botLogic.getAnswer(OPERATOR, "Деньги вернутся в течение 3 дней"));
+
+        List<BotMessage> messages = botLogic.takeOutgoingMessages();
+        Assertions.assertEquals(1, messages.size());
+        Assertions.assertEquals(USER, messages.getFirst().getChatId());
+        Assertions.assertEquals("Ответ оператора по обращению №1: Деньги вернутся в течение 3 дней",
+                messages.getFirst().getText());
+    }
+
+    /**
+     * На обращение, которое не взято в работу, ответить нельзя
+     */
+    @Test
+    void testReplyNotTakenTicket() {
+        createTicket(USER, "Списали деньги");
+        Assertions.assertEquals("Обращение №1 не в работе",
+                botLogic.getAnswer(OPERATOR, "/reply 1"));
+        Assertions.assertTrue(botLogic.takeOutgoingMessages().isEmpty());
+    }
+
+    /**
+     * /close закрывает обращение в работе, после этого ответить на него нельзя
+     */
+    @Test
+    void testCloseTicket() {
+        createTicket(USER, "Списали деньги");
+        botLogic.getAnswer(OPERATOR, "/take 1");
+        Assertions.assertEquals("Обращение №1 закрыто",
+                botLogic.getAnswer(OPERATOR, "/close 1"));
+        Assertions.assertEquals("Обращение №1 не в работе",
+                botLogic.getAnswer(OPERATOR, "/reply 1"));
+        Assertions.assertEquals("Обращение №1 не в работе",
+                botLogic.getAnswer(OPERATOR, "/close 1"));
+    }
+
+    /**
+     * Обращение, которое не взято в работу, закрыть нельзя
+     */
+    @Test
+    void testCloseNotTakenTicket() {
+        createTicket(USER, "Списали деньги");
+        Assertions.assertEquals("Обращение №1 не в работе",
+                botLogic.getAnswer(OPERATOR, "/close 1"));
     }
 }

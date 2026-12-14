@@ -58,14 +58,47 @@ public class TicketStorage {
     }
 
     /**
-     * Метод, удаляющий тикет по айди
+     * Метод, создающий новый тикет пользователя
      * @param chatId айди чата пользователя,
      * @param description описание тикета,
+     * @return номер созданного тикета
      */
     public long addUserTicket(long chatId, String description){
         long ticketId = counter.addAndGet(1);
-        Ticket ticket = new Ticket(ticketId, description);
+        Ticket ticket = new Ticket(ticketId, chatId, description);
         tickets.computeIfAbsent(chatId, k -> new HashMap<>()).put(ticketId, ticket);
         return ticketId;
+    }
+
+    /**
+     * Метод, который ищет тикеты, которые еще не были взяты в работу
+     * @return список таких тикетов
+     */
+    public List<Ticket> getOpenTickets(){
+        List<Ticket> openTickets = new ArrayList<>();
+        for(Long chatId : tickets.keySet()){
+            for(Long ticketId : tickets.get(chatId).keySet()){
+                Ticket ticket = tickets.get(chatId).get(ticketId);
+                if (ticket.getStatus() == TicketStatus.OPEN){
+                    openTickets.add(ticket);
+                }
+            }
+        }
+        return openTickets;
+    }
+
+    /**
+     * Метод, который ищет тикет по его айди
+     * @param id - айди тикета
+     * @return список таких тикетов
+     */
+    public Optional<Ticket> getTicket(long id) {
+        for (Map<Long, Ticket> userTickets : tickets.values()) {
+            Ticket ticket = userTickets.get(id);
+            if (ticket != null) {
+                return Optional.of(ticket);
+            }
+        }
+        return Optional.empty();
     }
 }

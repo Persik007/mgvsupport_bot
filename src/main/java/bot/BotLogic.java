@@ -1,10 +1,12 @@
 package bot;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import exceptions.TicketException;
 import storage.Ticket;
 import storage.TicketStorage;
+import storage.TicketStatus;
 
 /**
  * Класс, реализующий логику работы бота.
@@ -25,22 +27,47 @@ public class BotLogic {
             """;
 
     /**
+     * Сообщение помощи оператору
+     */
+    private static final String HELP_OPERATORS_MESSAGE = """
+            Команды:
+            /open — видеть все созданные обращение
+            /take N — взять в работу обращение с номером N
+            /reply N — ответить пользователю с обращением с номером N
+            /close N — закрыть обращение с номером N
+            N — номер обращения (натуральное число)
+            """;
+
+    /**
+     * Хранилище
      * Хранилище TicketStorage
      */
     private final TicketStorage storage;
 
     /**
-     * Словарь сессий с пользователями.
+     * Словарь сессий с пользователями
      */
-    private final Map<Long, UserSession> sessions = new HashMap<>();
+    private final Map<Long, UserSession> sessions = new ConcurrentHashMap<>();
+
+    /**
+     * Список операторов
+     */
+    private final Operators operatorIds;
+
+    /**
+     * Сообщения для других чатов (например, ответ оператора пользователю),
+     * которые нужно отправить вместе с ответом бота
+     */
+    private final List<BotMessage> outgoingMessages = new ArrayList<>();
 
     /**
      * Конструктор логики бота.
      * @param storage хранилище
      */
-    public BotLogic(TicketStorage storage) {
+    public BotLogic(TicketStorage storage, Operators operatorIds) {
 
         this.storage = storage;
+        this.operatorIds = operatorIds;
     }
 
     /**
@@ -56,6 +83,36 @@ public class BotLogic {
             return handleCommand(chatId, session, text);
         }
         return handleText(chatId, session, text);
+    }
+
+    /**
+     * Метод, отдающий сообщения для других чатов и очищающий их список.
+     * Вызывается после getAnswer.
+     * @return сообщения, которые нужно отправить другим пользователям
+     */
+    public List<BotMessage> takeOutgoingMessages() {
+        List<BotMessage> messages = List.copyOf(outgoingMessages);
+        outgoingMessages.clear();
+        return messages;
+    }
+
+    /**
+     * Метод, добавляющий сообщение для другого чата.
+     * @param chatId айди чата получателя
+     * @param text текст сообщения
+     */
+    private void sendTo(long chatId, String text) {
+        outgoingMessages.add(new BotMessage(chatId, text));
+    }
+
+    /**
+     * Метод, оповещающий другого пользователя.
+     * @param text текст сообщения
+     */
+    private void notifyOwner(long operatorChatId, Ticket ticket, String text) {
+        if (ticket.getOwnerId() != operatorChatId) {
+            sendTo(ticket.getOwnerId(), text);
+        }
     }
 
     /**
@@ -86,12 +143,16 @@ public class BotLogic {
         session.reset();
 
         return switch (command) {
-            case "/start", "/help" -> HELP_MESSAGE;
+            case "/start", "/help" -> operatorIds.isOperator(chatId) ? HELP_OPERATORS_MESSAGE : HELP_MESSAGE;
             case "/new" -> handleStartNewTicket(session);
             case "/list" -> handleShowAllTickets(chatId);
             case "/ticket" -> handleShowTicket(chatId, command, argument);
             case "/edit" -> handleEditCommand(chatId, session, command, argument);
             case "/delete" -> handleDelete(chatId, command, argument);
+            case "/open" -> openTickets(chatId);
+            case "/take" -> takeTicket(chatId, command, argument);
+            case "/reply" -> replyTicket(chatId, session, command, argument);
+            case "/close" -> closeTicket(chatId, command, argument);
             default -> "Неизвестная команда. Список команд: /help";
         };
     }
@@ -107,6 +168,7 @@ public class BotLogic {
         return switch (session.getState()) {
             case WAITING_DESCRIPTION -> handleCreateTicket(chatId, session, text);
             case WAITING_NEW_DESCRIPTION -> handleUpdateTicket(chatId, session, text);
+            case WAITING_NEW_REPLY -> sendReply(chatId, session, text);
             case WAITING_COMMAND -> "Чтобы создать обращение, напишите /new. Список команд: /help";
         };
     }
@@ -237,6 +299,140 @@ public class BotLogic {
         }
         storage.deleteUserTicket(chatId, id);
         return PatternMessages.DELETE_TICKET.formatted(id);
+    }
+
+    /**
+     * Получить открытые обращения всех пользователей.
+     * @param chatId айди чата оператора
+     * @return список открытых обращений по возрастанию номера
+     */
+    private String openTickets(long chatId) {
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        List<Ticket> tickets = storage.getOpenTickets();
+        if (tickets.isEmpty()) {
+            return PatternMessages.OPEN_EMPTY;
+        }
+        StringBuilder sb = new StringBuilder("Сейчас открыты заявки:");
+        for (Ticket ticket : tickets) {
+            sb.append("\n").append(ticket.format())
+                    .append(" (пользователь ").append(ticket.getOwnerId()).append(")");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Взять обращение в работу.
+     * @param chatId айди чата оператора
+     * @param command команда
+     * @param argument номер тикета
+     * @return ответ бота
+     */
+    private String takeTicket(long chatId, String command, String argument) {
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
+        if (ticket.getStatus() != TicketStatus.OPEN)
+            return PatternMessages.IN_PROGRESS.formatted(id);
+        ticket.changeStatus(TicketStatus.IN_PROGRESS);
+        notifyOwner(chatId, ticket, PatternMessages.TAKE_IN_WORK_FOR_USER.formatted(id));
+        return PatternMessages.TAKE_IN_WORK.formatted(id);
+    }
+
+    /**
+     * Ответить на обращение: запоминает номер и просит оператора ввести текст.
+     * @param chatId айди чата оператора
+     * @param session сессия оператора
+     * @param command команда
+     * @param argument номер тикета
+     * @return ответ бота
+     */
+    private String replyTicket(long chatId, UserSession session, String command, String argument) {
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
+        if (ticket.getStatus() != TicketStatus.IN_PROGRESS)
+            return PatternMessages.NOT_IN_WORK.formatted(id);
+        session.setEditingTicketId(id);
+        session.setState(DialogState.WAITING_NEW_REPLY);
+        return PatternMessages.WAIT_REPLY.formatted(id);
+    }
+
+    /**
+     * Отправить текст оператора автору обращения.
+     * @param chatId айди чата оператора
+     * @param session сессия оператора
+     * @param text текст ответа
+     * @return ответ бота оператору
+     */
+    private String sendReply(long chatId, UserSession session, String text) {
+        int id = session.getEditingTicketId();
+        session.reset();
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
+        if (ticket.getStatus() != TicketStatus.IN_PROGRESS){
+            return PatternMessages.NOT_IN_WORK.formatted(id);
+        }
+        notifyOwner(chatId, ticket, PatternMessages.REPLY_OPERATOR_FOR_USER.formatted(id, text));
+        return PatternMessages.REPLY_OPERATOR.formatted(id);
+    }
+
+    /**
+     * закрыть обращение
+     * @param chatId айди чата оператора
+     * @param command команда
+     * @param argument номер тикета
+     * @return ответ бота
+     */
+    private String closeTicket(long chatId, String command, String argument) {
+        if (!operatorIds.isOperator(chatId)) {
+            return PatternMessages.COMMAND_UNAVAILABLE;
+        }
+        int id;
+        try{
+            id = validateTicketNumber(argument, command);
+        }
+        catch (TicketException e){
+            return e.getMessage();
+        }
+        Optional<Ticket> resultTicket = storage.getTicket(id);
+        if (resultTicket.isEmpty()){
+            return PatternMessages.NO_AVAILABLE;
+        }
+        Ticket ticket = resultTicket.get();
+        if (ticket.getStatus() != TicketStatus.IN_PROGRESS)
+            return PatternMessages.NOT_IN_WORK.formatted(id);
+        ticket.changeStatus(TicketStatus.CLOSED);
+        notifyOwner(chatId, ticket, PatternMessages.CLOSE_FOR_USER.formatted(id));
+        return PatternMessages.CLOSE.formatted(id);
     }
 
     /**
