@@ -5,8 +5,18 @@ import bot.commands.BothStringCommand;
 import exceptions.TopicException;
 import topic.TopicHandler;
 
+/**
+ * Команда для доба
+ */
 public class AddSolutionsCommand extends BothStringCommand {
+    /**
+     * Хэнлдер топиков
+     */
     private final TopicHandler topicHandler;
+
+    /**
+     * Хэнлдер операторов
+     */
     private final Operators operatorHandler;
 
     public AddSolutionsCommand(TopicHandler topicHandler, Operators operatorHandler) {

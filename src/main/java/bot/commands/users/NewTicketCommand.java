@@ -12,11 +12,28 @@ import topic.TopicHandler;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Класс для создания команды /new
+ */
 public class NewTicketCommand implements Command {
+    /**
+     * Дефолтная тема Другое
+     */
     private static final String DEFAULT_TOPIC = "Другое";
-    private static final String CONTINUE = "/continue";
 
+    /**
+     * Команда другое
+     */
+    private static final String CONTINUE = "continue";
+
+    /**
+     * Хранилище тикетов
+     */
     private final TicketStorage storage;
+
+    /**
+     * Хэнлдер тем
+     */
     private final TopicHandler topicHandler;
 
     public NewTicketCommand(TicketStorage storage, TopicHandler topicHandler) {
@@ -44,7 +61,7 @@ public class NewTicketCommand implements Command {
 
     /**
      * /continue принимаем как часть диалога только на шаге с решениями
-     * */
+     */
     public boolean acceptsCommand(UserSession session, String text) {
         return session.getState() == DialogState.WAITING_CONFIRMATION
                 && CONTINUE.equals(text);
@@ -65,7 +82,7 @@ public class NewTicketCommand implements Command {
 
     /**
      * Шаг 1: пользователь выбрал номер темы
-     * */
+     */
     private String receiveTopic(UserSession session, String text) {
         List<String> topics = orderedTopics();
 
@@ -98,7 +115,7 @@ public class NewTicketCommand implements Command {
 
     /**
      * Шаг 2: пользователь написал /continue
-     * */
+     */
     private String receiveContinue(UserSession session, String text) {
         if (CONTINUE.equals(text.trim())) {
             session.setState(DialogState.WAITING_DESCRIPTION);
@@ -109,7 +126,7 @@ public class NewTicketCommand implements Command {
 
     /**
      * Шаг 3: пользователь описал проблему
-     * */
+     */
     private String receiveDescription(long chatId, UserSession session, String text) {
         String description = text.trim();
         if (description.isEmpty()) {
@@ -120,7 +137,7 @@ public class NewTicketCommand implements Command {
 
     /**
      * Создание обращения и сброс диалога
-     * */
+     */
     private String createTicket(long chatId, UserSession session, String topicName, String description) {
         session.reset();
         Topic topic;
@@ -135,7 +152,7 @@ public class NewTicketCommand implements Command {
 
     /**
      * Список тем, где «Другое» всегда последняя
-     * */
+     */
     private List<String> orderedTopics() {
         List<String> names = new ArrayList<>(topicHandler.getTitles());
         if (names.remove(DEFAULT_TOPIC)) {

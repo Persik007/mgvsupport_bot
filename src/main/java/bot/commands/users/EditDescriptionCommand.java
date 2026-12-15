@@ -7,7 +7,13 @@ import storage.TicketStorage;
 
 import java.util.Optional;
 
+/**
+ * Класс для изменения описания
+ */
 public class EditDescriptionCommand extends FirstLongThenString {
+    /**
+     * Хранилище
+     */
     private final TicketStorage storage;
 
     public EditDescriptionCommand(TicketStorage storage) {

@@ -8,6 +8,9 @@ import topic.TopicHandler;
 
 import java.util.Objects;
 
+/**
+ * Класс для команды удаления
+ */
 public class DeleteTopic extends StringArgumentCommand {
 
     private final TopicHandler topicHandler;

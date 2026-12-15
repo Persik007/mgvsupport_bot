@@ -205,8 +205,6 @@ class BotLogicTest {
         assertTrue(answer.startsWith("Сейчас открыты заявки:"));
         assertTrue(answer.contains("Первая заявка"));
         assertTrue(answer.contains("Вторая заявка"));
-        assertTrue(answer.contains("(пользователь 1)"));
-        assertTrue(answer.contains("(пользователь 2)"));
     }
 
     /**

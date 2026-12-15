@@ -16,10 +16,6 @@ public class UserSession {
      */
     private DialogState state = DialogState.WAITING_COMMAND;
     /**
-     * id редактируемого тикета
-     */
-    private int editingTicketId;
-    /**
      * Команда, для которой бот ждет аргумент
      */
     private String pendingCommand;
@@ -103,21 +99,6 @@ public class UserSession {
         this.state = state;
     }
     /**
-     * Возвращает id редактируемого тикета
-     * @return id редактируемого тикета
-     */
-    public int getEditingTicketId() {
-        return editingTicketId;
-    }
-    /**
-     * Устанавливает id редактируемого тикета
-     * @param editingTicketId id редактируемого тикета
-     */
-    public void setEditingTicketId(int editingTicketId) {
-        this.editingTicketId = editingTicketId;
-    }
-
-    /**
      * Возвращает команду, для которой бот ждёт аргумент
      * @return команда, ожидающая аргумент, или null, если ничего не ждём
      */
@@ -137,7 +118,6 @@ public class UserSession {
      */
     public void reset() {
         this.state = DialogState.WAITING_COMMAND;
-        this.editingTicketId = 0;
         this.pendingCommand = null;
         this.firstArgument = 0;
         this.draftTopic = null;

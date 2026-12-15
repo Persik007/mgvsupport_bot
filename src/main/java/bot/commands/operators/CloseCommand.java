@@ -62,7 +62,6 @@ public class CloseCommand extends LongArgumentCommand {
         if (ticket.getStatus() != TicketStatus.IN_PROGRESS)
             return PatternMessages.NOT_IN_WORK.formatted(id);
         ticket.changeStatus(TicketStatus.CLOSED);
-        ticket.closeTicket();
         notifier.notifyOwner(chatId, ticket, PatternMessages.CLOSE_FOR_USER.formatted(id));
         return PatternMessages.CLOSE.formatted(id);
     }

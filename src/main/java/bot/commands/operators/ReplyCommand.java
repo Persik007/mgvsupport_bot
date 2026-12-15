@@ -10,6 +10,9 @@ import storage.TicketStorage;
 
 import java.util.Optional;
 
+/**
+ * Класс для команды ответить
+ */
 public class ReplyCommand extends FirstLongThenString {
 
     /**

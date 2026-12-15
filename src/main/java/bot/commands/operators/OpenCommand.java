@@ -9,6 +9,9 @@ import storage.TicketStorage;
 
 import java.util.List;
 
+/**
+ * Класс, показывающий список тикетов открытых
+ */
 public class OpenCommand extends NoArgumentCommand {
     /**
      * Хэндлер операторов

@@ -5,11 +5,6 @@ package bot;
  */
 public class PatternMessages {
     /**
-     * Шаблон для начала создания тикетов
-     */
-    public static final String START_TICKET = "Опишите проблему";
-
-    /**
      * Шаблон для создания тикетов
      */
     public static final String CREATE_TICKET = "Обращение №%d создано";
@@ -116,6 +111,11 @@ public class PatternMessages {
     public static final String ASK_TICKET_NUMBER = "Введите номер обращения:";
 
     /**
+     * Введите тему
+     */
+    public static final String ASK_TOPIC = "Введите тему:";
+
+    /**
      * Введите номер
      */
     public static final String UNKNOWN_COMMAND = "Неизвестная команда. Список команд: /help";
@@ -170,6 +170,11 @@ public class PatternMessages {
      * Удаление темы
      */
     public static final String CHOOSE_TOPIC = "Выберите тему %s";
+
+    /**
+     * Обновление темы
+     */
+    public static final String UPDATE_TOPIC = "Тема обновлена";
 
     /**
      * Список решений выбранной темы

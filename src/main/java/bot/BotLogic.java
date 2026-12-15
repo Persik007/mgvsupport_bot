@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import bot.commands.Command;
 import bot.commands.HelpCommand;
+import bot.commands.StartCommand;
 import bot.commands.operators.*;
 import bot.commands.users.*;
 import storage.TicketStorage;
@@ -30,7 +31,7 @@ public class BotLogic {
     /**
      * Список администраторов
      */
-    private final Operators administratorsIds;
+    private final Operators operators;
 
     /**
      * Класс, отвечающий за темы
@@ -47,9 +48,9 @@ public class BotLogic {
      */
     private final Map<String, Command> commands = new HashMap<>();
 
-    public BotLogic(TicketStorage storage, Operators administratorsIds) {
+    public BotLogic(TicketStorage storage, Operators operators) {
         this.storage = storage;
-        this.administratorsIds = administratorsIds;
+        this.operators = operators;
         this.notifier = new Notifier();
 
         registerCommands();
@@ -95,16 +96,18 @@ public class BotLogic {
         register(new EditTopicTicketCommand(storage, topicHandler));
         register(new DeleteTicket(storage));
 
-        register(new OpenCommand(administratorsIds, storage));
-        register(new TakeCommand(storage, notifier, administratorsIds));
-        register(new ReplyCommand(administratorsIds, storage, notifier));
-        register(new CloseCommand(storage, notifier, administratorsIds));
-        register(new AddTopic(topicHandler, storage, administratorsIds));
-        register(new DeleteTopic(topicHandler, storage, administratorsIds));
-        register(new EditTopicCommand(topicHandler, administratorsIds));
-        register(new AddSolutionsCommand(topicHandler, administratorsIds));
-        register(new ListTopicsCommand(administratorsIds, topicHandler));
-        register(new HelpCommand(administratorsIds));
+        register(new OpenCommand(operators, storage));
+        register(new TakeCommand(storage, notifier, operators));
+        register(new ReplyCommand(operators, storage, notifier));
+        register(new CloseCommand(storage, notifier, operators));
+        register(new AddTopic(topicHandler, storage, operators));
+        register(new DeleteTopic(topicHandler, storage, operators));
+        register(new EditTopicCommand(topicHandler, operators));
+        register(new AddSolutionsCommand(topicHandler, operators));
+        register(new ListTopicsCommand(operators, topicHandler));
+        register(new HelpCommand(operators));
+        register(new StartCommand(operators));
+
     }
 
     /**

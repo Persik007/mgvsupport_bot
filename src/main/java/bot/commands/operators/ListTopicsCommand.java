@@ -6,10 +6,19 @@ import bot.UserSession;
 import bot.commands.NoArgumentCommand;
 import topic.TopicHandler;
 
+/**
+ * Класс, показывающий список тикетов
+ */
 public class ListTopicsCommand extends NoArgumentCommand {
 
+    /**
+     * Хэнлдер операторов
+     */
     private final Operators operators;
 
+    /**
+     * Хэнлдер тем
+     */
     private final TopicHandler topicHandler;
 
 

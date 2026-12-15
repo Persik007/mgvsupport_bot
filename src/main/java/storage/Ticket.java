@@ -38,16 +38,6 @@ public class Ticket {
     private TicketStatus status = TicketStatus.OPEN;
 
     /**
-     * Время открытия тикета
-     */
-    private Instant startingTime;
-
-    /**
-     * Время закрытия тикета
-     */
-    private Instant closingTime;
-
-    /**
      * Конструктор тикета
      * @param id айди билета
      * @param ownerId айди чата автора билета
@@ -149,29 +139,5 @@ public class Ticket {
      */
     public void changeTopic(Topic topic){
         this.topic = topic;
-    }
-
-    /**
-     * Время взятия тикета
-     */
-    public void startTicket(){
-        this.startingTime = Instant.now();
-    }
-
-    /**
-     * Время закрытия тикета
-     */
-    public void closeTicket(){
-        this.closingTime = Instant.now();
-    }
-
-    /**
-     * Возвращает, какое время было потрачено на закрытие
-     */
-    public Duration takeTime() {
-        if (this.closingTime == null || this.startingTime == null){
-            return Duration.ZERO;
-        }
-        return Duration.between(closingTime, startingTime);
     }
 }

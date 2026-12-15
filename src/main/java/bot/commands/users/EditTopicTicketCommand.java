@@ -10,9 +10,18 @@ import topic.TopicHandler;
 
 import java.util.Optional;
 
+/**
+ * Класс для изменения темы тикета
+ */
 public class EditTopicTicketCommand extends FirstLongThenString {
+    /**
+     * Хранилище
+     */
     private final TicketStorage storage;
 
+    /**
+     * Хэнлдер тем
+     */
     private final TopicHandler topicHandler;
 
     public EditTopicTicketCommand(TicketStorage storage,

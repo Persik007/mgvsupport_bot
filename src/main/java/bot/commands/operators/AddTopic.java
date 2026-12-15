@@ -7,11 +7,22 @@ import exceptions.TopicException;
 import storage.TicketStorage;
 import topic.TopicHandler;
 
+/**
+ * Класс для команды добавления темы
+ */
 public class AddTopic extends StringArgumentCommand {
+    /**
+     * Хэнлдер топиков
+     */
     private final TopicHandler topicHandler;
-
+    /**
+     * Хранилище тикетов
+     */
     private final TicketStorage ticketStorage;
 
+    /**
+     * Хэнлдер операторов
+     */
     private final Operators operatorHandler;
 
 

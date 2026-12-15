@@ -62,7 +62,6 @@ public class TakeCommand extends LongArgumentCommand {
         if (ticket.getStatus() != TicketStatus.OPEN)
             return PatternMessages.IN_PROGRESS.formatted(id);
         ticket.changeStatus(TicketStatus.IN_PROGRESS);
-        ticket.startTicket();
         notifier.notifyOwner(chatId, ticket, PatternMessages.TAKE_IN_WORK_FOR_USER.formatted(id));
         return PatternMessages.TAKE_IN_WORK.formatted(id);
     }

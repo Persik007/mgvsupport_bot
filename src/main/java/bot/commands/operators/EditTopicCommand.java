@@ -1,12 +1,22 @@
 package bot.commands.operators;
 
 import bot.Operators;
+import bot.PatternMessages;
 import bot.commands.BothStringCommand;
 import exceptions.TopicException;
 import topic.TopicHandler;
 
+/**
+ * Класс для изменения тем
+ */
 public class EditTopicCommand extends BothStringCommand {
+    /**
+     * Хэнлдер топиков
+     */
     private final TopicHandler topicHandler;
+    /**
+     * Хэнлдер операторов
+     */
     private final Operators operatorHandler;
 
     public EditTopicCommand(TopicHandler topicHandler, Operators operatorHandler) {
@@ -26,7 +36,7 @@ public class EditTopicCommand extends BothStringCommand {
 
     @Override
     public String firstPrompt() {
-        return "Введите название темы";
+        return PatternMessages.ASK_TOPIC;
     }
 
     @Override
@@ -39,8 +49,8 @@ public class EditTopicCommand extends BothStringCommand {
         try{
             topicHandler.changeTopic(oldName, newName);
         } catch (TopicException e) {
-            return "Такой темы нет";
+            return PatternMessages.NOT_A_TOPIC;
         }
-        return "Тема обновлена";
+        return PatternMessages.UPDATE_TOPIC;
     }
 }
