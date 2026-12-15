@@ -59,14 +59,6 @@ public class NewTicketCommand implements Command {
         return true;
     }
 
-    /**
-     * /continue принимаем как часть диалога только на шаге с решениями
-     */
-    public boolean acceptsCommand(UserSession session, String text) {
-        return session.getState() == DialogState.WAITING_CONFIRMATION
-                && CONTINUE.equals(text);
-    }
-
     @Override
     public String handleInput(long chatId, UserSession session, String text) {
         return switch (session.getState()) {

@@ -17,7 +17,7 @@ public class PatternMessages {
     /**
      * Шаблон для ввода нового описания
      */
-    public static final String START_NEW_DESCRIPTION = "Введите новое описание обращения №%d";
+    public static final String START_NEW_DESCRIPTION = "Введите новое описание обращения";
 
     /**
      * Шаблон для ввода новой темы
