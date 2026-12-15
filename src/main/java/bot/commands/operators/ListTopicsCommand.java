@@ -25,7 +25,7 @@ public class ListTopicsCommand extends NoArgumentCommand {
         }
         StringBuilder result = new StringBuilder("Доступные темы:");
         for (String title : topicHandler.getTitles()) {
-            result.append("\\n").append(title);
+            result.append("\n").append(title);
         }
         return result.toString();
     }

@@ -60,8 +60,11 @@ public class TopicHandler {
         if (!topics.containsKey(topicTitle))
             throw new TopicException("Такой ключ отсутствует");
         Topic topic = topics.remove(topicTitle);
+        List<String> topicSolutions = solutions.remove(topicTitle);
+
         topic.setTitle(newTitle);
         topics.put(newTitle, topic);
+        solutions.put(newTitle, topicSolutions);
     }
 
     /**

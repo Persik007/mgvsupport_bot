@@ -50,7 +50,7 @@ public abstract class BothStringCommand implements Command{
             return PatternMessages.INVALID_LINE;
         }
         session.setFirstArgumentString(text);
-        session.setState(DialogState.WAITING_STRING_ARGUMENT);
+        session.setState(DialogState.WAITING_SECOND_STRING_ARGUMENT);
         return secondPrompt(text);
     }
 

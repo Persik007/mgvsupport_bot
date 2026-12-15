@@ -140,5 +140,7 @@ public class UserSession {
         this.editingTicketId = 0;
         this.pendingCommand = null;
         this.firstArgument = 0;
+        this.draftTopic = null;
+        this.firstArgumentString = null;
     }
 }

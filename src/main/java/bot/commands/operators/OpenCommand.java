@@ -6,7 +6,6 @@ import bot.UserSession;
 import bot.commands.NoArgumentCommand;
 import storage.Ticket;
 import storage.TicketStorage;
-import topic.TopicHandler;
 
 import java.util.List;
 
@@ -35,9 +34,7 @@ public class OpenCommand extends NoArgumentCommand {
         }
         StringBuilder sb = new StringBuilder("Сейчас открыты заявки:");
         for (Ticket ticket : tickets) {
-            sb.append("\n").append(ticket.format())
-                    .append(" (пользователь ").append(ticket.getOwnerId()).append(")");
-        }
+            sb.append("\n").append(ticket.format());}
         return sb.toString();
     }
 
