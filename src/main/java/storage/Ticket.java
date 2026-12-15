@@ -1,5 +1,11 @@
 package storage;
 
+import exceptions.TicketException;
+import topic.Topic;
+
+import java.sql.Time;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 
 /**
@@ -12,18 +18,36 @@ public class Ticket {
     private final long id;
 
     /**
+     * Айди чата пользователя, который создал тикет
+     */
+    private final long ownerId;
+
+    /**
      * Описание тикета
      */
     private String description;
 
     /**
+     * Тема тикета
+     */
+    private Topic topic;
+
+    /**
+     * Статус тикета
+     */
+    private TicketStatus status = TicketStatus.OPEN;
+
+    /**
      * Конструктор тикета
-     * @param id айди билет
+     * @param id айди билета
+     * @param ownerId айди чата автора билета
      * @param description описание проблемы билета
      */
-    public Ticket(long id, String description){
+    public Ticket(long id, long ownerId, String description, Topic topic){
         this.id = id;
+        this.ownerId = ownerId;
         this.description = description;
+        this.topic = topic;
     }
 
     @Override
@@ -48,7 +72,10 @@ public class Ticket {
      * @return строковое представление
      */
     public String format(){
-        return "№" + this.id + " " + this.description;
+        return "№" + id + "\n"
+                + "Тема: " + topic.getTitle() + "\n"
+                + "Описание: " + description + "\n"
+                + "Статус:" + status.getStatus();
     }
 
     /**
@@ -60,8 +87,16 @@ public class Ticket {
     }
 
     /**
-     * Возвращает айди билета
-     * @return айди
+     * Возвращает айди чата автора билета
+     * @return айди чата автора
+     */
+    public long getOwnerId(){
+        return this.ownerId;
+    }
+
+    /**
+     * Возвращает описание билета
+     * @return описание
      */
     public String getDescription(){
         return this.description;
@@ -73,5 +108,36 @@ public class Ticket {
      */
     public void setDescription(String description){
         this.description = description;
+    }
+
+    /**
+     * Возвращает статус билета
+     * @return статус
+     */
+    public TicketStatus getStatus(){
+        return this.status;
+    }
+
+    /**
+     * меняет статус
+     * @param status новый статус тикета
+     */
+    public void changeStatus(TicketStatus status){
+        this.status = status;
+    }
+
+    /**
+     * Возвращает тему тикета
+     * @return тема
+     */
+    public Topic getTopic(){
+        return this.topic;
+    }
+
+    /**
+     * меняет тему тикета
+     */
+    public void changeTopic(Topic topic){
+        this.topic = topic;
     }
 }

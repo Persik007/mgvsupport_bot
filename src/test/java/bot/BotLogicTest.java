@@ -1,39 +1,56 @@
 package bot;
 
-import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
+import storage.Ticket;
+import storage.TicketStatus;
 import storage.TicketStorage;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
- * Тесты для класса BotLogic.
+ * Тесты для BotLogic
  */
 class BotLogicTest {
-
     /**
+     * Логика бота
      * id 1 пользователя.
      */
     private static final long USER = 1;
-
     /**
      * id 2 пользователя.
      */
     private static final long OTHER_USER = 2;
+    /**
+     * id оператора
+     */
+    private static final long OPERATOR = 123;
 
     /**
      * Логика бота.
      */
-    private final BotLogic botLogic = new BotLogic(new TicketStorage());
+    private BotLogic botLogic;
 
     /**
-     * Создаёт обращение: /new и описание.
-     *
-     * @param userId      id пользователя
-     * @param description описание проблемы
-     * @return последний ответ бота
+     * Хранилище билетов
+     */
+    private TicketStorage storage;
+
+    @BeforeEach
+    void setUp() {
+        storage = new TicketStorage();
+        botLogic = new BotLogic(storage, new Operators("123"));
+    }
+
+    /**
+     * Создаёт обращение
+     * /new -> номер темы -> описание.
      */
     private String createTicket(long userId, String description) {
         botLogic.getAnswer(userId, "/new");
+        botLogic.getAnswer(userId, "1");
         return botLogic.getAnswer(userId, description);
     }
 
@@ -41,121 +58,271 @@ class BotLogicTest {
      * /help показывает список команд.
      */
     @Test
-    void testHelpShowsCommands() {
-        Assertions.assertEquals("""
+    void testHelpShowsCurrentUserCommands() {
+        assertEquals("""
                 Команды:
                 /new — создать обращение
                 /list — мои обращения
-                /ticket N — показать обращение с номером N
-                /edit N — изменить описание обращения с номером N
-                /delete N — удалить обращение с номером N
+                /ticket — показать обращение с номером N
+                /edit_description_ticket — изменить описание обращения с номером N
+                /edit_topic_ticket — изменить тему обращения с номером N
+                /delete — удалить обращение с номером N
                 N — номер обращения (натуральное число)
-                """,
-                botLogic.getAnswer(USER, "/help"));
+                """, botLogic.getAnswer(USER, "/help"));
+    }
+
+    /**
+     * /help показывает список команд оператора
+     */
+    @Test
+    void testHelpShowsOperatorCommands() {
+        assertEquals("""
+                Команды:
+                /open — видеть все созданные обращение
+                /take — взять в работу обращение с номером N
+                /reply — ответить пользователю с обращением с номером N
+                /close — закрыть обращение с номером N
+                /list_topics - список всех доступных тем
+                /add_topic - создание новой темы
+                /delete_topic - удаление темы
+                /edit_topic - изменение темы
+                /add_solutions - добавление нового решения
+                N — номер обращения (натуральное число)
+                """, botLogic.getAnswer(OPERATOR, "/help"));
     }
 
     /**
      * Сценарий создания обращения.
      */
     @Test
-    void testTicketIsCreated() {
-        Assertions.assertEquals("Обращение №1 создано", createTicket(USER, "Списали деньги"));
+    void testNewTicketDialog() {
+        String topicPrompt = botLogic.getAnswer(USER, "/new");
+        assertTrue(topicPrompt.startsWith("Выберите тему"));
+        assertEquals("Введите новое описание обращения №%d", botLogic.getAnswer(USER, "1"));
+        assertEquals("Обращение №1 создано", botLogic.getAnswer(USER, "Описание проблемы"));
+        assertEquals("Чтобы создать обращение, напишите /new. Список команд: /help",
+                botLogic.getAnswer(USER, "лишний текст"));
     }
 
     /**
-     * /list показывает обращения 
+     * /list показывает обращения и чужие обращения не показывает
      */
     @Test
-    void testListShowsTickets() {
-        createTicket(USER, "Списали деньги, подписка не пришла");
-        createTicket(USER, "Не работает на телефоне");
-        Assertions.assertEquals("""
-                        Ваши обращения:
-                        №1 Списали деньги, подписка не пришла
-                        №2 Не работает на телефоне""",
-                botLogic.getAnswer(USER, "/list"));
+    void testListShowsOnlyCurrentUsersTickets() {
+        createTicket(USER, "Первая проблема");
+        createTicket(USER, "Вторая проблема");
+        createTicket(OTHER_USER, "Чужая проблема");
+
+        String answer = botLogic.getAnswer(USER, "/list");
+        assertTrue(answer.startsWith("Ваши обращения:"));
+        assertTrue(answer.contains("Первая проблема"));
+        assertTrue(answer.contains("Вторая проблема"));
+        assertFalse(answer.contains("Чужая проблема"));
     }
 
     /**
-     * /list не показывает чужие обращения.
+     * /list если он пустой
      */
     @Test
-    void testListHidesForeignTickets() {
-        createTicket(OTHER_USER, "Чужое обращение");
-        Assertions.assertEquals("У вас пока нет обращений", botLogic.getAnswer(USER, "/list"));
+    void testListIsEmpty() {
+        assertEquals("У вас пока нет обращений", botLogic.getAnswer(USER, "/list"));
     }
 
     /**
-     * /edit меняет описание обращения.
+     * /ticket
      */
     @Test
-    void testTicketIsEdited() {
-        createTicket(USER, "Списали деньги");
-        Assertions.assertEquals("Введите новое описание обращения №1",
-                botLogic.getAnswer(USER, "/edit 1"));
-        Assertions.assertEquals("Обращение №1 обновлено",
-                botLogic.getAnswer(USER, "Списали 189₽, подписка не активировалась"));
-        Assertions.assertEquals("№1 Списали 189₽, подписка не активировалась",
-                botLogic.getAnswer(USER, "/ticket 1"));
+    void testTicketCommandAsksForNumberThenShowsTicket() {
+        createTicket(USER, "Не работает приложение");
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(USER, "/ticket"));
+        String answer = botLogic.getAnswer(USER, "1");
+
+        assertTrue(answer.contains("№1"));
+        assertTrue(answer.contains("Тема: Другое"));
+        assertTrue(answer.contains("Описание: Не работает приложение"));
+        assertTrue(answer.contains("Статус:Открыто"));
     }
 
     /**
-     * После /delete обращение не найдено.
+     * /edit меняет описание обращения
      */
     @Test
-    void testDeletedTicketIsNotFound() {
+    void testEditDescriptionUsesThreeMessages() {
+        createTicket(USER, "Старое описание");
+
+        assertEquals("Введите номер обращения:",
+                botLogic.getAnswer(USER, "/edit_description_ticket"));
+        assertEquals("Введите новое описание обращения №1",
+                botLogic.getAnswer(USER, "1"));
+        assertEquals("Обращение №1 обновлено",
+                botLogic.getAnswer(USER, "Новое описание"));
+
+        assertEquals("Новое описание", storage.getUserTicket(USER, 1).orElseThrow().getDescription());
+    }
+
+    @Test
+    void testDeleteTicketUsesSeparateNumberMessage() {
         createTicket(USER, "Первое");
         createTicket(USER, "Второе");
-        Assertions.assertEquals("Обращение №2 удалено", botLogic.getAnswer(USER, "/delete 2"));
-        Assertions.assertEquals("Обращение №2 не найдено", botLogic.getAnswer(USER, "/ticket 2"));
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(USER, "/delete_ticket"));
+        assertEquals("Обращение №2 удалено", botLogic.getAnswer(USER, "2"));
+        assertTrue(storage.getUserTicket(USER, 2).isEmpty());
+        assertTrue(storage.getUserTicket(USER, 1).isPresent());
     }
 
     /**
-     * Несуществующее обращение не найдено.
+     * тикет не найден
      */
     @Test
-    void testMissingTicketIsNotFound() {
-        Assertions.assertEquals("Обращение №7 не найдено", botLogic.getAnswer(USER, "/ticket 7"));
+    void testTicketNotFound() {
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(USER, "/ticket"));
+        assertEquals("Обращение №7 не найдено", botLogic.getAnswer(USER, "7"));
     }
 
     /**
-     * Чужое обращение нельзя посмотреть, изменить или удалить,
+     * Невалидный номер
      */
     @Test
-    void testForeignTicketIsNotFound() {
-        createTicket(OTHER_USER, "Чужое обращение");
-        String expected = "Обращение №1 не найдено";
-        Assertions.assertEquals(expected, botLogic.getAnswer(USER, "/ticket 1"));
-        Assertions.assertEquals(expected, botLogic.getAnswer(USER, "/edit 1"));
-        Assertions.assertEquals(expected, botLogic.getAnswer(USER, "/delete 1"));
-        Assertions.assertEquals("№1 Чужое обращение", botLogic.getAnswer(OTHER_USER, "/ticket 1"));
+    void testInvalidTicketNumber() {
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(USER, "/ticket"));
+        assertEquals("Некорректный номер", botLogic.getAnswer(USER, "abc"));
+        assertEquals("Чтобы создать обращение, напишите /new. Список команд: /help",
+                botLogic.getAnswer(USER, "1"));
     }
 
     /**
-     * Команда без номера: бот подсказывает, как её писать.
+     * Видит только открытые заявки
      */
     @Test
-    void testMissingNumberShowsHint() {
-        Assertions.assertEquals("Укажите номер обращения, например: /edit 1",
-                botLogic.getAnswer(USER, "/edit"));
-        Assertions.assertEquals("Укажите номер обращения, например: /ticket 1",
-                botLogic.getAnswer(USER, "/ticket"));
-        Assertions.assertEquals("Укажите номер обращения, например: /delete 1",
-                botLogic.getAnswer(USER, "/delete"));
+    void testOperatorCanSeeOpenTicketsFromAllUsers() {
+        assertEquals("Открытых заявок нет", botLogic.getAnswer(OPERATOR, "/open"));
+        createTicket(USER, "Первая заявка");
+        createTicket(OTHER_USER, "Вторая заявка");
+
+        String answer = botLogic.getAnswer(OPERATOR, "/open");
+        assertTrue(answer.startsWith("Сейчас открыты заявки:"));
+        assertTrue(answer.contains("Первая заявка"));
+        assertTrue(answer.contains("Вторая заявка"));
     }
 
     /**
-     * Номер указан, но он неправильный: бот сообщает о некорректном номере.
+     * При take заявка становится не открытой
      */
     @Test
-    void testInvalidNumberShowsError() {
-        Assertions.assertEquals("Некорректный номер",
-                botLogic.getAnswer(USER, "/ticket abc"));
-        Assertions.assertEquals("Некорректный номер",
-                botLogic.getAnswer(USER, "/delete 0"));
-        Assertions.assertEquals("Некорректный номер",
-                botLogic.getAnswer(USER, "/edit -5"));
-        Assertions.assertEquals("Некорректный номер",
-                botLogic.getAnswer(USER, "/ticket 1.5"));
+    void testOpenTicketsHidesTicketsTakenIntoWork() {
+        createTicket(USER, "Первая заявка");
+        createTicket(USER, "Вторая заявка");
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(OPERATOR, "/take"));
+        assertEquals("Обращение №1 взято в работу", botLogic.getAnswer(OPERATOR, "1"));
+
+        String answer = botLogic.getAnswer(OPERATOR, "/open");
+        assertTrue(answer.contains("Вторая заявка"));
+        assertFalse(answer.contains("Первая заявка"));
+    }
+
+    /**
+     * Команда недоступна пользователям обычным
+     */
+    @Test
+    void testUserCannotUseOperatorCommands() {
+        assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/open"));
+        assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/take"));
+        assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/reply"));
+        assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/close"));
+        assertEquals("Команда недоступна", botLogic.getAnswer(USER, "/add_topic"));
+    }
+
+    /**
+     * Тикет нельзя взять повторно
+     */
+    @Test
+    void testTakeTicketAndPreventTakingTwice() {
+        createTicket(USER, "Проблема");
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(OPERATOR, "/take"));
+        assertEquals("Обращение №1 взято в работу", botLogic.getAnswer(OPERATOR, "1"));
+        assertEquals(TicketStatus.IN_PROGRESS, storage.getTicket(1).orElseThrow().getStatus());
+
+        botLogic.getAnswer(OPERATOR, "/take");
+        assertEquals("Обращение №1 уже в работе или закрыто", botLogic.getAnswer(OPERATOR, "1"));
+    }
+
+    /**
+     * Reply
+     */
+    @Test
+    void testReplyTicketUsesNumberThenReplyText() {
+        createTicket(USER, "Списали деньги");
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(OPERATOR, "/reply"));
+        assertEquals("Обращение №1 не в работе", botLogic.getAnswer(OPERATOR, "1"));
+        assertTrue(botLogic.takeOutgoingMessages().isEmpty());
+
+        botLogic.getAnswer(OPERATOR, "/take");
+        botLogic.getAnswer(OPERATOR, "1");
+        botLogic.takeOutgoingMessages();
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(OPERATOR, "/reply"));
+        assertEquals("Введите решение", botLogic.getAnswer(OPERATOR, "1"));
+        assertEquals("Ответ на обращение №1 отправлен",
+                botLogic.getAnswer(OPERATOR, "Деньги вернутся в течение 3 дней"));
+
+        List<BotMessage> messages = botLogic.takeOutgoingMessages();
+        assertEquals(1, messages.size());
+        assertEquals(USER, messages.get(0).getChatId());
+        assertEquals("Ответ оператора по обращению №1: Деньги вернутся в течение 3 дней",
+                messages.get(0).getText());
+    }
+
+    /**
+     * Close
+     */
+    @Test
+    void testCloseTicketAfterTakingIntoWork() {
+        createTicket(USER, "Проблема");
+        botLogic.getAnswer(OPERATOR, "/close");
+        assertEquals("Обращение №1 не в работе", botLogic.getAnswer(OPERATOR, "1"));
+        assertEquals(TicketStatus.OPEN, storage.getTicket(1).orElseThrow().getStatus());
+        botLogic.getAnswer(OPERATOR, "/take");
+        botLogic.getAnswer(OPERATOR, "1");
+
+        assertEquals("Введите номер обращения:", botLogic.getAnswer(OPERATOR, "/close"));
+        assertEquals("Обращение №1 закрыто", botLogic.getAnswer(OPERATOR, "1"));
+        assertEquals(TicketStatus.CLOSED, storage.getTicket(1).orElseThrow().getStatus());
+    }
+
+    /**
+     * add_topic
+     */
+    @Test
+    void testAddAndListTopics() {
+        assertEquals("Какую тему добавим?", botLogic.getAnswer(OPERATOR, "/add_topic"));
+        assertEquals("Тема добавлена", botLogic.getAnswer(OPERATOR, "Оплата"));
+
+        assertTrue(botLogic.getAnswer(OPERATOR, "/list_topics").contains("Оплата"));
+        botLogic.getAnswer(OPERATOR, "/add_topic");
+        assertEquals("Такая тема уже есть", botLogic.getAnswer(OPERATOR, "Оплата"));
+    }
+
+    /**
+     * delete_topic
+     */
+    @Test
+    void testDeleteTopicAndMoveExistingTicketsToOther() {
+        botLogic.getAnswer(OPERATOR, "/add_topic");
+        botLogic.getAnswer(OPERATOR, "Оплата");
+
+        botLogic.getAnswer(USER, "/new");
+        botLogic.getAnswer(USER, "1");
+        botLogic.getAnswer(USER, "Не проходит платёж");
+
+        assertEquals("Какую тему удалим?", botLogic.getAnswer(OPERATOR, "/delete_topic"));
+        assertEquals("Тема удалена", botLogic.getAnswer(OPERATOR, "Оплата"));
+
+        Ticket ticket = storage.getUserTicket(USER, 1).orElseThrow();
+        assertEquals("Другое", ticket.getTopic().getTitle());
     }
 }
