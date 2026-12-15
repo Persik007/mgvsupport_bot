@@ -25,6 +25,11 @@ public class PatternMessages {
     public static final String START_NEW_DESCRIPTION = "Введите новое описание обращения №%d";
 
     /**
+     * Шаблон для ввода новой темы
+     */
+    public static final String START_NEW_TOPIC = "Введите новое описание обращения №%d";
+
+    /**
      * Шаблон для удаления обращения
      */
     public static final String DELETE_TICKET = "Обращение №%d удалено";
@@ -85,11 +90,6 @@ public class PatternMessages {
     public static final String NOT_IN_WORK = "Обращение №%d не в работе";
 
     /**
-     * Ждем обращения
-     */
-    public static final String WAIT_REPLY = "Введите ответ на обращение №%d";
-
-    /**
      * Ответ оператора отправлен
      */
     public static final String REPLY_OPERATOR = "Ответ на обращение №%d отправлен";
@@ -126,47 +126,65 @@ public class PatternMessages {
     public static final String START_BOT = "Чтобы создать обращение, напишите /new. Список команд: /help";
 
     /**
-     * Пользователь уже оператор
-     */
-    public static final String ALREADY_OPERATOR = "Пользователь %d уже оператор";
-
-    /**
-     * Пользователь назначили оператором
-     */
-    public static final String APPOINTED_OPERATOR = "Пользователь %d назначен оператором";
-
-    /**
-     * Назначьте оператора
-     */
-    public static final String APPOINT_OPERATOR = "Введите Id нового оператора";
-
-    /**
-     * Удалите оператора
-     */
-    public static final String DELETE_OPERATOR = "Введите id оператора";
-
-    /**
-     * Удалите оператора
-     */
-    public static final String DELETED_OPERATOR = "Оператор %d был удален";
-
-    /**
-     * Удалите оператора
-     */
-    public static final String ALREADY_NOT_OPERATOR = "Пользователь %d не был оператором";
-
-    /**
-     * Статистика оператора
-     */
-    public static final String STATISTIC = "Введите id оператора";
-
-    /**
-     * Нет операторов
-     */
-    public static final String NO_OPERATORS = "Операторов сейчас нет";
-
-    /**
-     * Нет операторов
+     * Удаление темы
      */
     public static final String DELETE_TOPIC = "Какую тему удалим?";
+
+    /**
+     * Удалена
+     */
+    public static final String DELETETTED_TOPIC = "Тема удалена";
+
+    /**
+     * Такой темы нет
+     */
+    public static final String NOT_A_TOPIC = "Такой темы нет";
+
+
+    /**
+     * Такой темы нет
+     */
+    public static final String ALREADY_TOPIC = "Такая тема уже есть";
+
+    /**
+     * Тему нельзя удалять
+     */
+    public static final String FORBIDDEN_TOPIC = "Тему нельзя удалять";
+
+    /**
+     * Удаление темы
+     */
+    public static final String ADD_TOPIC = "Какую тему добавим?";
+
+    /**
+     * Удалена
+     */
+    public static final String ADDED_TOPIC = "Тема добавлена";
+
+    /**
+     * Неправильная строка
+     */
+    public static final String INVALID_LINE = "Неправильная строка";
+
+    /**
+     * Удаление темы
+     */
+    public static final String CHOOSE_TOPIC = "Выберите тему %s";
+
+    /**
+     * Список решений выбранной темы
+     */
+    public static final String SUGGEST_SOLUTIONS = """
+        Возможные решения данной проблемы:
+
+        %s
+
+        Если не помогло, введите /continue""";
+
+    /**
+     * Пользователь на шаге с решениями написал что-то кроме /continue
+     */
+    public static final String CONTINUE_REQUIRED =
+            "Чтобы создать обращение, введите /continue. Чтобы начать заново, введите /new";
+
 }

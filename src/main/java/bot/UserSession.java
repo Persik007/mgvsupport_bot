@@ -1,4 +1,7 @@
 package bot;
+
+import topic.Topic;
+
 /**
  * Состояние диалога с одним пользователем.
  * <p>Бот не может «дождаться» ответа, поэтому запоминает:</p>
@@ -22,15 +25,43 @@ public class UserSession {
     private String pendingCommand;
 
     /**
-     * Первый ответ пользователя в двушаговых командах (/edit_topic, /add_solutions)
+     * Первый ответ пользователя в двушаговых командах (/edit_topic, /add_solutions,
+     * /reply, /edit_description_ticket и дургие) в long формате
      */
-    private String firstArgument;
+    private long firstArgument;
+
+    /**
+     * Первый ответ пользователя в двушаговых командах (/edit_topic, /add_solutions,
+     * /reply, /edit_description_ticket и дургие) в string формате
+     */
+    private String firstArgumentString;
+
+    /**
+     * Выбор темы
+     */
+    private Topic draftTopic;
 
     /**
      * Возвращает первый ответ пользователя
      * @return первый ответ пользователя
      */
-    private String getFirstArgument(){
+    public Topic getDraftTopic(){
+        return draftTopic;
+    }
+
+    /**
+     * Устанавливает тему
+     * @param firstArgument
+     */
+    public void setDraftTopic(Topic firstArgument){
+        this.draftTopic = firstArgument;
+    }
+
+    /**
+     * Возвращает первый ответ пользователя
+     * @return первый ответ пользователя
+     */
+    public long getFirstArgument(){
         return firstArgument;
     }
 
@@ -38,8 +69,24 @@ public class UserSession {
      * Устанавливает первый ответ пользователя
      * @param firstArgument
      */
-    private void setFirstArgument(String firstArgument){
+    public void setFirstArgument(long firstArgument){
         this.firstArgument = firstArgument;
+    }
+
+    /**
+     * Возвращает первый ответ пользователя строку
+     * @return первый ответ пользователя
+     */
+    public String getFirstArgumentString(){
+        return firstArgumentString;
+    }
+
+    /**
+     * Устанавливает первый ответ пользователя строку
+     * @param firstArgument
+     */
+    public void setFirstArgumentString(String firstArgument){
+        this.firstArgumentString = firstArgument;
     }
     /**
      * Возвращает текущее состояние диалога
@@ -92,6 +139,6 @@ public class UserSession {
         this.state = DialogState.WAITING_COMMAND;
         this.editingTicketId = 0;
         this.pendingCommand = null;
-        this.firstArgument = null;
+        this.firstArgument = 0;
     }
 }

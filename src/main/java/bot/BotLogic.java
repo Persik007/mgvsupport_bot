@@ -5,13 +5,11 @@ import java.util.Map;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-import ai.AIClient;
 import bot.commands.Command;
-import exceptions.TicketException;
-import operators.OperatorHandler;
-import storage.Ticket;
+import bot.commands.HelpCommand;
+import bot.commands.operators.*;
+import bot.commands.users.*;
 import storage.TicketStorage;
-import storage.TicketStatus;
 import topic.TopicHandler;
 
 /**
@@ -19,49 +17,6 @@ import topic.TopicHandler;
  * Получает сообщение от пользователя и возвращает ответ.
  */
 public class BotLogic {
-    /**
-     * Сообщение помощи.
-     */
-    private static final String HELP_MESSAGE = """
-            Команды:
-            /new — создать обращение
-            /list — мои обращения
-            /ticket — показать обращение с номером N
-            /edit_description_ticket — изменить описание обращения с номером N
-            /edit_topic_ticket — изменить тему обращения с номером N
-            /delete — удалить обращение с номером N
-            N — номер обращения (натуральное число)
-            """;
-
-    /**
-     * Сообщение помощи оператору
-     */
-    private static final String HELP_OPERATORS_MESSAGE = """
-            Команды:
-            /open — видеть все созданные обращение
-            /take — взять в работу обращение с номером N
-            /reply — ответить пользователю с обращением с номером N
-            /close — закрыть обращение с номером N
-            /list_topics - список всех доступных тем
-            /add_topic - создание новой темы
-            /delete_topic - удаление темы
-            /edit_topic - изменение темы
-            /add_solutions - добавление нового решения
-            N — номер обращения (натуральное число)
-            """;
-
-    /**
-     * Сообщение помощи оператору
-     */
-    private static final String HELP_ADMINISTRATORS_MESSAGE = """
-            Команды:
-            /appoint_new_operator — назначить нового оператора
-            /delete_operator — убрать оператора
-            /operator_statistic — просмотр статистики оператора
-            /list_operators - выводит айди всех операторов
-            /overall_statistic - просмотр общей статистики - сколько обращений было создано, сколько обращений было решено ИИ
-            """;
-
     /**
      * Хранилище TicketStorage
      */
@@ -75,22 +30,12 @@ public class BotLogic {
     /**
      * Список администраторов
      */
-    private final Administrators administratorsIds;
+    private final Operators administratorsIds;
 
     /**
      * Класс, отвечающий за темы
      */
     private final TopicHandler topicHandler = new TopicHandler();
-
-    /**
-     * Класс, отвечающий за операторов
-     */
-    private final OperatorHandler operatorHandler = new OperatorHandler();
-
-    /**
-     * ИИ бот
-     */
-    private final AIClient aiClient;
 
     /**
      * Увещатель
@@ -102,11 +47,64 @@ public class BotLogic {
      */
     private final Map<String, Command> commands = new HashMap<>();
 
-    public BotLogic(TicketStorage storage, Administrators administratorsIds, AIClient aiClient) {
-        this.aiClient = aiClient;
+    public BotLogic(TicketStorage storage, Operators administratorsIds) {
         this.storage = storage;
         this.administratorsIds = administratorsIds;
         this.notifier = new Notifier();
+
+        registerCommands();
+    }
+
+    /**
+     * Метод, возвращающий ответ.
+     * @param chatId айди чата
+     * @param message сообщение от пользователя
+     * @return ответ бота
+     */
+    public String getAnswer(long chatId, String message) {
+        String text = message.trim();
+        UserSession session = getSession(chatId);
+        if (text.startsWith("/")) {
+            return handleCommand(chatId, session, text);
+        }
+        return handleText(chatId, session, text);
+    }
+
+    /**
+     * Метод, возвращающий сессию с пользователем (создаёт её, если сессии ещё нет).
+     * @param chatId айди чата
+     * @return сессия с пользователем
+     */
+    private UserSession getSession(long chatId) {
+        UserSession session = sessions.get(chatId);
+        if (session == null) {
+            session = new UserSession();
+            sessions.put(chatId, session);
+        }
+        return session;
+    }
+
+    /**
+     * Регистрирует все команды бота.
+     */
+    private void registerCommands() {
+        register(new NewTicketCommand(storage, topicHandler));
+        register(new ListCommand(storage));
+        register(new TicketCommand(storage));
+        register(new EditDescriptionCommand(storage));
+        register(new EditTopicTicketCommand(storage, topicHandler));
+        register(new DeleteTicket(storage));
+
+        register(new OpenCommand(administratorsIds, storage));
+        register(new TakeCommand(storage, notifier, administratorsIds));
+        register(new ReplyCommand(administratorsIds, storage, notifier));
+        register(new CloseCommand(storage, notifier, administratorsIds));
+        register(new AddTopic(topicHandler, storage, administratorsIds));
+        register(new DeleteTopic(topicHandler, storage, administratorsIds));
+        register(new EditTopicCommand(topicHandler, administratorsIds));
+        register(new AddSolutionsCommand(topicHandler, administratorsIds));
+        register(new ListTopicsCommand(administratorsIds, topicHandler));
+        register(new HelpCommand(administratorsIds));
     }
 
     /**

@@ -2,6 +2,7 @@ package storage;
 
 import bot.PatternMessages;
 import exceptions.TicketException;
+import topic.Topic;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -66,9 +67,9 @@ public class TicketStorage {
      * @param description описание тикета,
      * @return номер созданного тикета
      */
-    public long addUserTicket(long chatId, String description){
+    public long addUserTicket(long chatId, String description, Topic topic){
         long ticketId = counter.addAndGet(1);
-        Ticket ticket = new Ticket(ticketId, chatId, description);
+        Ticket ticket = new Ticket(ticketId, chatId, description, topic);
         tickets.computeIfAbsent(chatId, k -> new HashMap<>()).put(ticketId, ticket);
         return ticketId;
     }
@@ -114,35 +115,16 @@ public class TicketStorage {
     }
 
     /**
-     * Метод для валидации тикета
-     * @param command команда, которую выбрали
-     * @throws TicketException если неправильно указан номер
+     * Метод, который заменяет тикеты, у которых удалили тему
      */
-    public Integer validateTicketNumber(String argument, String command) throws TicketException {
-        if (argument.isEmpty()){
-            throw new TicketException(PatternMessages.USAGE_HINT.formatted(command));
-        }
-        Optional<Integer> result = parseId(argument);
-        if (result.isEmpty()){
-            throw new TicketException(PatternMessages.INVALID_NUMBER);
-        }
-        return result.get();
-    }
-
-    /**
-     * Метод, превращающий текст в номер тикета.
-     * @param argument текст после команды
-     * @return номер тикета или null, если это не натуральное число
-     */
-    public Optional<Integer> parseId(String argument) {
-        try {
-            int id = Integer.parseInt(argument);
-            if (id <= 0) {
-                return Optional.empty();
+    public void change(String topicDescription){
+        for(Long chatId : tickets.keySet()){
+            for(Long ticketId : tickets.get(chatId).keySet()){
+                Ticket ticket = tickets.get(chatId).get(ticketId);
+                if (Objects.equals(ticket.getTopic().getTitle(), topicDescription)){
+                    ticket.changeTopic(new Topic(1, "Другое"));
+                }
             }
-            return Optional.of(id);
-        } catch (NumberFormatException e) {
-            return Optional.empty();
         }
     }
 }

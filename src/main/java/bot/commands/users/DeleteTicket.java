@@ -32,7 +32,7 @@ public class DeleteTicket extends LongArgumentCommand {
             return PatternMessages.NOT_FOUND.formatted(value);
         }
         ticketStorage.deleteUserTicket(chatId, value);
-        return PatternMessages.DELETE_TICKET.formatted(value);;
+        return PatternMessages.DELETE_TICKET.formatted(value);
     }
 
     @Override

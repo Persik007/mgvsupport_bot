@@ -1,111 +1,119 @@
 package storage;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import topic.Topic;
 
 import java.util.List;
-import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Тесты для класса Storage
+ * Тесты для TicketStorage.
  */
-public class StorageTest {
-    /**
-     * Storage для хранения тикетов
-     */
+class StorageTest {
     private TicketStorage storage;
-
+    private Topic defaultTopic;
 
     /**
-     * Метод, который создает каждый раз хранилище и два тикета в нем
+     * Метод, который создает каждый раз хранилище и тикет в нем
      */
     @BeforeEach
-    public void SetUp(){
+    void setUp() {
         storage = new TicketStorage();
-        storage.addUserTicket(1,  "hellooooo");
-        storage.addUserTicket(1,  "byeeeee");
-
+        defaultTopic = new Topic(0, "Другое");
     }
 
     /**
-     * Метод для выдачи аргументов для теста на проверку получения каждого тикета
-     * Чтобы воспользовать функциональностью @ParameterizedTest, куда можно передавать аргументы, нужно чтобы метод, выдающий аргументы был static, иначе не сработает
-     * @return наборы аргументов: айди чата, айди тикета, тема, ожидаемое описание
-     */
-    private static List<Arguments> provideCommandGetUserTicket(){
-        return List.of(
-                Arguments.of(1, 1, "hello", "hellooooo"),
-                Arguments.of(1, 2, "bye", "byeeeee")
-        );
-    }
-
-    /**
-     * Тест, проверяющий, что тикеты сохраннненые в хранилище,
-     * @param chatId айди чата пользователя
-     * @param ticketId айди тикета
-     * @param topic тема (не используется)
-     * @param description ожидаемое описание
-     */
-    @ParameterizedTest
-    @MethodSource("provideCommandGetUserTicket")
-    void testCommandGetUserTicket(long chatId, long ticketId, String topic, String description) {
-        Ticket ticket1 =  storage.getUserTicket(chatId, ticketId).get();
-        Assertions.assertEquals(description, ticket1.getDescription());
-    }
-
-    /**
-     * Тест, делающий проверку удаления тикета
+     * Проверка получения тикета его владельцем со всеми корректными данными
      */
     @Test
-    void testDeleteTicket() {
-        storage.deleteUserTicket(1, 2);
-        Assertions.assertEquals(1, storage.getAllUserTickets(1L).size());
-        Assertions.assertIterableEquals(List.of(new Ticket(1, 1, "hellooooo")), storage.getAllUserTickets(1L));
+    void testGetUserTicketReturnsTicketForOwner() {
+        long id = storage.addUserTicket(10, "Описание", defaultTopic);
+
+        Ticket ticket = storage.getUserTicket(10, id).orElseThrow();
+
+        assertEquals(id, ticket.getId());
+        assertEquals(10, ticket.getOwnerId());
+        assertEquals("Описание", ticket.getDescription());
+        assertEquals("Другое", ticket.getTopic().getTitle());
+        assertEquals(TicketStatus.OPEN, ticket.getStatus());
     }
 
     /**
-     * Тест, делающий проверку создания тикета
+     * Проверка невозможности получения чужого тикета или несуществующего
      */
     @Test
-    void testAddNewTicket() {
-        storage.addUserTicket(1, "and ever");
-        Assertions.assertEquals(3, storage.getAllUserTickets(1L).size());
-        Assertions.assertIterableEquals(List.of(
-                new Ticket(1, 1,"hellooooo"),
-                new Ticket(2, 1, "byeeeee"),
-                new Ticket(3, 1,"and ever")), storage.getAllUserTickets(1L));
+    void testUserCannotGetAnotherUsersTicketOrUnkown() {
+        long id = storage.addUserTicket(10, "Чужой тикет", defaultTopic);
+
+        assertTrue(storage.getUserTicket(20, id).isEmpty());
+        assertTrue(storage.getUserTicket(1, 999).isEmpty());
+
     }
 
     /**
-     * Тест, проверяющий, что getTicket находит тикет любого пользователя и знает его автора
+     * Проверка удаления тикета
      */
     @Test
-    void testGetTicketOfAnyUser() {
-        storage.addUserTicket(2, "чужой");
-        Optional<Ticket> result = storage.getTicket(3);
-        Ticket ticket = result.get();
-        Assertions.assertEquals("чужой", ticket.getDescription());
-        Assertions.assertEquals(2, ticket.getOwnerId());
-        Assertions.assertNull(storage.getTicket(99));
+    void testDeleteTicketRemovesOnlySelectedTicket() {
+        storage.addUserTicket(1, "Первый", defaultTopic);
+        storage.addUserTicket(1, "Второй", defaultTopic);
+
+        storage.deleteUserTicket(1, 1);
+
+        assertTrue(storage.getUserTicket(1, 1).isEmpty());
+        assertEquals("Второй", storage.getUserTicket(1, 2).orElseThrow().getDescription());
+        assertEquals(2, storage.getLastCreatedNumber());
     }
 
     /**
-     * Тест, проверяющий, что getOpenTickets возвращает только открытые тикеты всех пользователей
+     * Проверка нахождения тикета без chatId
      */
     @Test
-    void testGetOpenTickets() {
-        storage.addUserTicket(2, "чужой");
-        Optional<Ticket> result = storage.getTicket(3);
-        Ticket ticket = result.get();
-        ticket.changeStatus(TicketStatus.IN_PROGRESS);
-        List<Ticket> open = storage.getOpenTickets();
-        Assertions.assertEquals(2, open.size());
-        Assertions.assertEquals(2, open.get(0).getId());
-        Assertions.assertEquals(3, open.get(1).getId());
+    void testGetTicketFindsTicketRegardlessOfOwner() {
+        storage.addUserTicket(1, "Первый", defaultTopic);
+        storage.addUserTicket(2, "Второй", defaultTopic);
+
+        Ticket ticket = storage.getTicket(2).orElseThrow();
+
+        assertEquals(2, ticket.getOwnerId());
+        assertEquals("Второй", ticket.getDescription());
+        assertTrue(storage.getTicket(99).isEmpty());
+
+    }
+
+    /**
+     * Тикеты только открытыне
+     */
+    @Test
+    void testGetOpenTicketsReturnsOnlyOpenTicketsFromAllUsers() {
+        storage.addUserTicket(1, "Открытый 1", defaultTopic);
+        storage.addUserTicket(2, "В работе", defaultTopic);
+        storage.addUserTicket(3, "Открытый 2", defaultTopic);
+
+        storage.getTicket(2).orElseThrow().changeStatus(TicketStatus.IN_PROGRESS);
+        storage.getTicket(3).orElseThrow().changeStatus(TicketStatus.CLOSED);
+
+        List<Ticket> openTickets = storage.getOpenTickets();
+
+        assertEquals(1, openTickets.size());
+        assertEquals(1, openTickets.get(0).getId());
+        assertEquals("Открытый 1", openTickets.get(0).getDescription());
+    }
+
+    /**
+     * У тикета когда у него удаляется тема, меняется на Другое
+     */
+    @Test
+    void testChangeMovesTicketsFromDeletedTopicToOther() {
+        Topic payment = new Topic(1, "Оплата");
+        storage.addUserTicket(1, "Проблема с оплатой", payment);
+        storage.addUserTicket(2, "Другая проблема", defaultTopic);
+
+        storage.change("Оплата");
+
+        assertEquals("Другое", storage.getUserTicket(1, 1).orElseThrow().getTopic().getTitle());
+        assertEquals("Другое", storage.getUserTicket(2, 2).orElseThrow().getTopic().getTitle());
     }
 }

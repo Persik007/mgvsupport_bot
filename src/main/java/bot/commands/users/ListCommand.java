@@ -7,7 +7,6 @@ import storage.Ticket;
 import storage.TicketStorage;
 
 import java.util.Collection;
-import java.util.List;
 
 /**
  * Класс для команды перечисления тикетов

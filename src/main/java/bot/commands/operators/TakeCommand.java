@@ -1,9 +1,9 @@
 package bot.commands.operators;
 
 import bot.Notifier;
+import bot.Operators;
 import bot.PatternMessages;
 import bot.commands.LongArgumentCommand;
-import operators.OperatorHandler;
 import storage.Ticket;
 import storage.TicketStatus;
 import storage.TicketStorage;
@@ -27,12 +27,12 @@ public class TakeCommand extends LongArgumentCommand {
     /**
      * Хэндлер операторов
      */
-    private final OperatorHandler operatorHandler;
+    private final Operators operatorHandler;
 
 
     public TakeCommand(TicketStorage ticketStorage,
                        Notifier notifier,
-                       OperatorHandler operatorHandler){
+                       Operators operatorHandler){
         this.notifier = notifier;
         this.ticketStorage = ticketStorage;
         this.operatorHandler = operatorHandler;
@@ -62,6 +62,7 @@ public class TakeCommand extends LongArgumentCommand {
         if (ticket.getStatus() != TicketStatus.OPEN)
             return PatternMessages.IN_PROGRESS.formatted(id);
         ticket.changeStatus(TicketStatus.IN_PROGRESS);
+        ticket.startTicket();
         notifier.notifyOwner(chatId, ticket, PatternMessages.TAKE_IN_WORK_FOR_USER.formatted(id));
         return PatternMessages.TAKE_IN_WORK.formatted(id);
     }

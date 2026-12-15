@@ -82,7 +82,10 @@ public class Ticket {
      * @return строковое представление
      */
     public String format(){
-        return "№" + this.id + " " + this.topic.format() + this.description;
+        return "№" + id + "\n"
+                + "Тема: " + topic.getTitle() + "\n"
+                + "Описание: " + description + "\n"
+                + "Статус:" + status.getStatus();
     }
 
     /**

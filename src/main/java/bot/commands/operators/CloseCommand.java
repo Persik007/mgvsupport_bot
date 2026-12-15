@@ -1,9 +1,9 @@
 package bot.commands.operators;
 
 import bot.Notifier;
+import bot.Operators;
 import bot.PatternMessages;
 import bot.commands.LongArgumentCommand;
-import operators.OperatorHandler;
 import storage.Ticket;
 import storage.TicketStatus;
 import storage.TicketStorage;
@@ -27,12 +27,12 @@ public class CloseCommand extends LongArgumentCommand {
     /**
      * Хэндлер операторов
      */
-    private final OperatorHandler operatorHandler;
+    private final Operators operatorHandler;
 
 
     public CloseCommand(TicketStorage ticketStorage,
                        Notifier notifier,
-                       OperatorHandler operatorHandler){
+                        Operators operatorHandler){
         this.notifier = notifier;
         this.ticketStorage = ticketStorage;
         this.operatorHandler = operatorHandler;
@@ -62,12 +62,13 @@ public class CloseCommand extends LongArgumentCommand {
         if (ticket.getStatus() != TicketStatus.IN_PROGRESS)
             return PatternMessages.NOT_IN_WORK.formatted(id);
         ticket.changeStatus(TicketStatus.CLOSED);
+        ticket.closeTicket();
         notifier.notifyOwner(chatId, ticket, PatternMessages.CLOSE_FOR_USER.formatted(id));
         return PatternMessages.CLOSE.formatted(id);
     }
 
     @Override
     public String name() {
-        return "/take";
+        return "/close";
     }
 }

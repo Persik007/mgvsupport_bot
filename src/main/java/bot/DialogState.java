@@ -16,25 +16,21 @@ public enum DialogState {
      */
     WAITING_DESCRIPTION,
     /**
-     * Бот ждет новую тему для редактируемого обращения
-     */
-    WAITING_NEW_TOPIC,
-    /**
-     * Бот ждет новое описание для редактируемого сообщения
-     */
-    WAITING_NEW_DESCRIPTION,
-    /**
-     * Бот ждет от оператора текст ответа на обращение
-     */
-    WAITING_NEW_REPLY,
-
-
-    /**
      * Бот ждет от пользователя номер в виде long
      */
     WAITING_LONG_ARGUMENT,
     /**
      * Бот ждет от пользователя номер в виде String
      */
-    WAITING_STRING_ARGUMENT
+    WAITING_STRING_ARGUMENT,
+
+    /**
+     * Бот ждет от пользователя номер в виде String во второй раз
+     */
+    WAITING_SECOND_STRING_ARGUMENT,
+
+    /**
+     * Бот ждет от пользователя подтверждение
+     */
+    WAITING_CONFIRMATION
 }

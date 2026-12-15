@@ -1,12 +1,12 @@
 package bot.commands.operators;
 
+import bot.Operators;
 import bot.PatternMessages;
 import bot.UserSession;
 import bot.commands.NoArgumentCommand;
-import operators.Operator;
-import operators.OperatorHandler;
 import storage.Ticket;
 import storage.TicketStorage;
+import topic.TopicHandler;
 
 import java.util.List;
 
@@ -14,14 +14,14 @@ public class OpenCommand extends NoArgumentCommand {
     /**
      * Хэндлер операторов
      */
-    private final OperatorHandler operatorHandler;
+    private final Operators operatorHandler;
 
     /**
      * Хранилище билетов
      */
     private final TicketStorage ticketStorage;
 
-    public OpenCommand(OperatorHandler operatorHandler,
+    public OpenCommand(Operators operatorHandler,
                        TicketStorage ticketStorage){
         this.operatorHandler = operatorHandler;
         this.ticketStorage = ticketStorage;
